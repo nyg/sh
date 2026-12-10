@@ -2,13 +2,12 @@
 
 set -eu
 
-. "$HOME/.$USER-sh/common.sh"
+. "$(dirname "$0")/../common.sh"
 
 if is_os Linux && is_installed apt
 then
     gitdeck_dir="$HOME/.local/opt/gitdeck"
     env_file="$XDG_CONFIG_HOME/gitdeck/env"
-    unit_file="$XDG_CONFIG_HOME/systemd/user/gitdeck.service"
 
     if ! is_installed pnpm
     then
@@ -44,20 +43,18 @@ then
 
     echo Creating directories…
     mkdir -p "$XDG_CONFIG_HOME/gitdeck" \
-             "$XDG_CONFIG_HOME/systemd/user" \
              "$HOME/.gitdeck"
 
     if [ ! -f "$env_file" ]
     then
         echo Creating "$env_file"…
-        cp "$HOME/.$USER-sh/etc/gitdeck/env.example" "$env_file"
+        cp "$SH_DIR/install/gitdeck.env" "$env_file"
     fi
 
     chmod 600 "$env_file"
 
-    echo Linking service file…
-    backup_if_exists "$unit_file"
-    ln -s "$HOME/.$USER-sh/etc/gitdeck/gitdeck.service" "$unit_file"
+    echo Writing service file and start script…
+    chezmoi apply "$XDG_CONFIG_HOME/gitdeck/start" "$XDG_CONFIG_HOME/systemd/user/gitdeck.service"
 
     echo Enabling lingering so the service survives logout…
     sudo loginctl enable-linger "$USER"

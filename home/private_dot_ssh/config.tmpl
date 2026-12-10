@@ -1,0 +1,12 @@
+Include ~/.ssh/config.d/*
+Include ~/.config/colima/ssh_config
+
+Host *
+{{- if stat (joinPath .chezmoi.homeDir "Library/Group Containers/2BUA8C4S2C.com.1password") }}
+    IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+    IdentityFile ~/.ssh/%r@%h.pub
+{{- else }}
+    IdentityFile ~/.ssh/%r@%h
+    AddKeysToAgent yes
+{{- end }}
+    IdentitiesOnly yes

@@ -1,0 +1,10 @@
+{{- $role := promptChoiceOnce . "role" "Machine role" (list "desktop" "server") -}}
+{{- $runtimes := promptBoolOnce . "runtimes" "Install language runtimes with mise" true -}}
+{{- $name := promptStringOnce . "name" "Git user name" "nyg" -}}
+{{- $email := promptStringOnce . "email" "Git user email" "nyg@users.noreply.github.com" -}}
+
+[data]
+    role = {{ $role | quote }}
+    runtimes = {{ $runtimes }}
+    name = {{ $name | quote }}
+    email = {{ $email | quote }}

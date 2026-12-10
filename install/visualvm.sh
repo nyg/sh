@@ -3,7 +3,7 @@
 
 set -eu
 
-. "$HOME/.$USER-sh/common.sh"
+. "$(dirname "$0")/../common.sh"
 
 visualvm_dir="$HOME/.local/opt/visualvm"
 

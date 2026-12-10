@@ -1,0 +1,22 @@
+{{- if .runtimes -}}
+#!/bin/sh
+# config.toml: {{ includeTemplate "dot_config/mise/config.toml.tmpl" . | sha256sum }}
+
+set -eu
+
+PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+if ! command -v mise > /dev/null 2>&1
+then
+{{- if eq .chezmoi.os "darwin" }}
+    echo mise is missing, it comes from the Brewfile >&2
+    exit 1
+{{- else }}
+    echo Installing mise into ~/.local/bin…
+    curl -fsSL https://mise.run | MISE_INSTALL_PATH="$HOME/.local/bin/mise" sh
+{{- end }}
+fi
+
+echo Installing mise tools…
+mise install
+{{- end }}

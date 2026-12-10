@@ -6,8 +6,8 @@ Run the post-install flow below in a throwaway VM of the future OS, using [Tart]
 brew install openai/tools/tart
 tart clone ghcr.io/cirruslabs/macos-<name>-vanilla:<version> <vm>
 
-./backup/macos.sh
-test/macos-vm.sh -f backup-<date>/brew-install.sh -c backup-<date>/brew-cask-install.sh <vm>
+test/macos-vm.sh <vm>      # with a Brewfile reduced to chezmoi, gnupg, jq, mise and pinentry-mac
+test/macos-vm.sh -b <vm>   # with the full Brewfile
 ```
 
 Each run clones `<vm>`, so it stays untouched, and writes its logs to `test/logs`. The terminal running it needs the Local Network permission to reach the VM.
@@ -19,7 +19,7 @@ Each run clones `<vm>`, so it stays untouched, and writes its logs to `test/logs
    1. Click on App Store download link in https://support.apple.com/en-us/HT201372.
    3. Execute command `sudo /Applications/Install\ macOS\ Monterey.app/Contents/Resources/createinstallmedia --volume /Volumes/<MyVolume>`
 3. Manually backup some files:
-   1. `cd .user-sh; ./backup/macos.sh`
+   1. `cd ~/.local/share/chezmoi; ./backup/macos.sh`
    2. Backup resulting file.
    3. Backup Movies/Pictures/Music.
    4. Backup iTerm2 configuration manually.
@@ -35,47 +35,7 @@ Each run clones `<vm>`, so it stays untouched, and writes its logs to `test/logs
 1. Update macOS and configure auto-update settings.
 2. Configure iCloud settings.
 3. Download and setup 1Password: https://1password.com/downloads/mac/.
-4. Bootstrap `sh` with `sh <(curl -s https://raw.githubusercontent.com/nyg/sh/master/bootstrap.sh)`.
-5. While bootstrap runs, configure System Preferences and macOS apps preferences.
-6. Run bootstrap configuration and install scripts (see below).
-7. Restore back-up (installed brew softwares, App Store, etc.)
-
-```sh
-# xdg
-./configure/xdg.sh
-
-# brew
-./configure/brew.sh
-
-# zsh
-./configure/zsh.sh
-./install/zsh-p10k.sh
-
-# ssh
-cp /Volumes/<path-to-ssh-keys> ~/.ssh
-./configure/ssh-client.sh
-
-# git
-./configure/git.sh
-git remote add upstream git@github.com:nyg/sh.git
-git remote set-url origin git@github.com:nyg/sh-<id>.git
-git push -u origin master
-
-# vim
-./configure/vim.sh
-
-# pyenv + python
-./install/pyenv.sh
-
-# jenv + java
-./install/jenv.sh
-
-# nvm + node + pnpm
-./install/nvm.sh
-
-# mvnd
-./install/mvnd.sh
-
-# colima
-./configure/colima.sh
-```
+4. Install [Homebrew](https://brew.sh), then `brew install chezmoi` and `chezmoi init --apply nyg/sh` (answers: `desktop`, runtimes yes). The packages of the Brewfile install meanwhile, so configure System Preferences and macOS apps preferences.
+5. Copy the SSH keys: `cp /Volumes/<path-to-ssh-keys> ~/.ssh`, then switch the clone to SSH: `chezmoi git -- remote set-url origin git@github.com:nyg/sh.git`.
+6. Run the manual installs this Mac needs, e.g. `~/.local/share/chezmoi/install/mvnd.sh`.
+7. Restore the back-up (App Store, application preferences, etc.)

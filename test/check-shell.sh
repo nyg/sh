@@ -1,51 +1,53 @@
 #!/usr/bin/env sh
+#
+# Usage:
+#   test/check-shell.sh desktop|server true|false
 
 set -u
 
+role=$1
+runtimes=$2
 status=0
 
 echo "==> zsh startup output"
-output=$(TERM=xterm-256color script -q /dev/null zsh -lic exit < /dev/null 2>&1 | tr -d '\r\b' | sed 's/\^D//g' | grep -v '^[[:space:]]*$')
+if [ "$(uname)" = Darwin ]
+then
+    output=$(TERM=xterm-256color script -q /dev/null zsh -lic exit < /dev/null 2>&1)
+else
+    output=$(TERM=xterm-256color script -qec 'zsh -lic exit' /dev/null < /dev/null 2>&1)
+fi
+output=$(echo "$output" | tr -d '\r\b' | sed 's/\^D//g' | grep -v '^[[:space:]]*$')
 if [ -n "$output" ]
 then
     echo "$output"
     status=1
 fi
 
-for cmd in brew git python java node pnpm mvnd gpg mariadb
+commands="git vim zsh chezmoi"
+[ "$(uname)" = Darwin ] && commands="$commands brew gpg"
+[ "$runtimes" = true ] && commands="$commands mise node pnpm python"
+[ "$runtimes" = true ] && [ "$role" = desktop ] && commands="$commands java vtsls"
+
+for cmd in $commands
 do
     echo "==> $cmd"
     if command -v "$cmd"
     then
-        "$cmd" --version || status=1
+        version=$("$cmd" --version < /dev/null 2>&1) || status=1
+        echo "$version" | head -n 1
     else
         echo "$cmd not found"
         status=1
     fi
 done
 
-for app in mvnd visualvm
-do
-    echo "==> $app in ~/.local/opt"
-    target=$(readlink "$HOME/.local/bin/$app")
-    echo "$target"
-    case $target in
-        "$HOME/.local/opt/$app/"*) [ -x "$target" ] || status=1 ;;
-        *) status=1 ;;
-    esac
-done
+echo "==> git identity"
+git config user.name && git config user.email || status=1
 
-echo "==> zsh-defer"
-zsh -ic 'whence -w zsh-defer' < /dev/null || status=1
+echo "==> powerlevel10k"
+[ -r "$XDG_DATA_HOME/zsh/powerlevel10k/powerlevel10k.zsh-theme" ] || status=1
 
-echo "==> brew cron job"
-crontab -l
-cron_path=$(crontab -l | sed -n 's/^PATH=//p')
-PATH="$cron_path" command -v brew || status=1
-
-echo "==> jenv doctor"
-doctor=$(jenv doctor 2>&1)
-echo "$doctor"
-echo "$doctor" | grep -q ERROR && status=1
+echo "==> rc.d in bash"
+bash -ic 'alias gs' < /dev/null 2> /dev/null || status=1
 
 exit $status

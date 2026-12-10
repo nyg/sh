@@ -3,6 +3,6 @@
 set -eu
 
 echo Adding brew cron job…
-crontab "$HOME"/".$USER-sh"/etc/brew/cron.txt
+crontab "$(dirname "$0")/brew-cron.txt"
 
 echo Done!

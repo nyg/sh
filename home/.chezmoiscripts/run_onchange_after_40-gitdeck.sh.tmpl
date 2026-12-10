@@ -1,0 +1,11 @@
+{{- if and (eq .chezmoi.os "linux") (stat (joinPath .chezmoi.homeDir ".local/opt/gitdeck")) -}}
+#!/bin/sh
+# gitdeck.service: {{ include "dot_config/systemd/user/gitdeck.service" | sha256sum }}
+# start: {{ include "dot_config/gitdeck/executable_start" | sha256sum }}
+
+set -eu
+
+echo Restarting gitdeck.service…
+systemctl --user daemon-reload
+systemctl --user try-restart gitdeck.service
+{{- end }}

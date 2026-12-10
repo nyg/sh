@@ -27,15 +27,9 @@ Documentation: [Waveshare PCIe_TO_M.2_Board_(D)][1]
 ### Post-install
 
 ```sh
-# Bootstrap
-sh <(curl -s https://raw.githubusercontent.com/nyg/sh/master/bootstrap.sh)
-
-./configure/xdg.sh
-./configure/bash.sh
-./configure/git.sh
-
-sudo apt install -y vim tree jq
-./configure/vim.sh
+# Bootstrap (answers: server, runtimes yes)
+sudo apt install -y curl git
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply nyg/sh
 
 # disable mDNS
 sudo systemctl status avahi-daemon

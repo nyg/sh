@@ -1,0 +1,16 @@
+{{- if ne .chezmoi.os "darwin" }}
+.config/colima
+.config/sh/profile.d/10-brew.sh
+.local/share/gnupg
+{{- end }}
+
+{{- if or (ne .chezmoi.os "linux") (not (stat (joinPath .chezmoi.homeDir ".local/opt/gitdeck"))) }}
+.config/gitdeck
+.config/systemd/user/gitdeck.service
+{{- end }}
+
+{{- if not .runtimes }}
+.config/mise
+.config/sh/profile.d/20-mise.sh
+.config/sh/rc.d/mise.sh
+{{- end }}

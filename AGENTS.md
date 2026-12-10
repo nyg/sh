@@ -1,54 +1,65 @@
 # AGENTS.md
 
-Personal dotfiles and machine provisioning repository, cloned to `$HOME/.$USER-sh` by `bootstrap.sh`. Targets macOS (brew), Linux (apt) and, occasionally, OpenBSD.
+Personal dotfiles and machine provisioning repository, applied with chezmoi from `~/.local/share/chezmoi`. Targets macOS (brew), Linux (apt) and, occasionally, OpenBSD.
 
 ## Layout
 
-* `common.sh` shared helpers: `is_installed`, `is_os`, `backup_if_exists`, `append_if_exists`,
-* `install`, `configure`, `update`, `uninstall` one script per software,
-* `etc` configuration files, one directory per software, symlinked into `$HOME` or the XDG directories,
-* `bin` utility scripts, added to the path,
+* `.chezmoiroot` makes `home` the chezmoi source state, mirroring `$HOME` with chezmoi's `dot_`, `private_`, `executable_`, `modify_` and `.tmpl` naming,
+* `home/.chezmoi.toml.tmpl` asks the machine data at `chezmoi init`: `role` (`desktop` or `server`), `runtimes` (bool), git `name` and `email`,
+* `home/.chezmoiscripts` run scripts, `run_onchange_` with a hash comment of each input they read, so they rerun when it changes,
+* `home/.packages` package lists read by the packages script: `Brewfile`, `apt.txt`, `apt-desktop.txt`, `openbsd.txt`,
+* `home/.chezmoiexternal.toml.tmpl` downloaded files: powerlevel10k and the MesloLGS fonts,
+* `home/.chezmoiignore` per OS and per machine data exclusions,
+* `install`, `configure`, `update`, `uninstall` scripts run by hand, for software only some machines need,
+* `common.sh` helpers for those scripts: `SH_DIR`, `is_installed`, `is_os`,
 * `backup` backup scripts for specific OSes,
-* `test` run of the macOS post-install flow in a throwaway Tart VM,
+* `test` runs of the setup in Debian containers and a macOS Tart VM,
 * root markdown files, per-machine setup walkthroughs.
 
 ## Shell initialization
 
-* `etc/sh/profile` login shells, environment only, linked as `$HOME/.profile` and sourced by `etc/zsh/zprofile`,
-* `etc/sh/profile.d/*` sourced by the profile, numbered, mainly path entries,
-* `etc/sh/rc.d/*` sourced by interactive shells, bash skips the `zsh*` files,
-* `etc/bash/bashrc`, `etc/zsh/zshrc` interactive configuration of each shell.
+* `home/dot_profile` login shells, environment only, written to `~/.profile` and sourced by `~/.config/zsh/.zprofile`,
+* `home/dot_config/sh/profile.d/*` sourced by the profile, numbered, mainly path entries,
+* `home/dot_config/sh/rc.d/*` sourced by interactive shells, bash skips the `zsh*` files,
+* `home/dot_bashrc`, `home/dot_config/zsh/dot_zshrc` interactive configuration of each shell.
 
-Install scripts wire a software into the shell by symlinking `etc/<software>/rc` to `etc/sh/rc.d/<software>.sh`, and `etc/<software>/profile` to `etc/sh/profile.d/<software>.sh` when the software also needs to be reachable outside an interactive shell.
+A software needing shell setup gets a file in `profile.d` when it must be reachable outside an interactive shell, and one in `rc.d` for its shell function or completions. Each file returns early when the software is absent, or is excluded in `.chezmoiignore`.
 
-Version managers are split along that line: the `profile` half exports the root variable and puts the shims on the path, so hooks, launchd jobs and GUI applications resolve the right `python`, `java` or `node`, while the `rc` half runs `init` for the shell function and completions. `nvm` has no shims of its own, so `etc/nvm/shims` provides wrappers resolving its `default` alias.
+mise follows that split: `profile.d/20-mise.sh` puts its shims on the path, so hooks, launchd jobs, systemd units and GUI applications resolve the right `python`, `java` or `node`, while `rc.d/mise.sh` runs `mise activate` for the shell.
 
-Everything under `etc/sh` must be POSIX and work in dash, bash and zsh, as all three source it, and `configure/xdg.sh` sources the profile under `set -eu`. Shell specific syntax belongs in `etc/bash` or `etc/zsh`.
+Everything under `home/dot_config/sh` and `home/dot_profile` must be POSIX and work in dash, bash and zsh, as all three source it. Shell specific syntax belongs in `home/dot_bashrc` or `home/dot_config/zsh`.
 
 ## Script conventions
 
-* `#!/usr/bin/env sh`, then `set -eu`, then `. "$HOME/.$USER-sh/common.sh"`,
+Run scripts in `home/.chezmoiscripts`:
+
+* `#!/bin/sh`, then `set -eu`,
+* wrap the whole script in a template condition when it only applies to some machines, chezmoi skips an empty script,
+* stay idempotent: a new machine, or `chezmoi state delete-bucket --bucket=scriptState`, runs them all again.
+
+Scripts run by hand:
+
+* `#!/usr/bin/env sh`, then `set -eu`, then `. "$(dirname "$0")/../common.sh"`,
 * a `bash` or `zsh` shebang only when the script needs their syntax,
 * branch on the OS with `is_os Darwin` or `is_os Linux && is_installed apt`,
-* call `backup_if_exists` before symlinking over an existing file,
 * install self-contained vendor bundles into `$HOME/.local/opt/<software>` and link their launcher into `$HOME/.local/bin`,
-* end with `exec $SHELL -l` when the shell configuration changed,
 * detect the architecture with `uname -m`, handling both `aarch64` and `arm64`.
 
 ## XDG base directories
 
-The profile exports the base directories with a `${VAR:-default}` fallback so that an inherited value is never overridden, then the per software variables, alphabetically. Creating directories belongs in `configure/xdg.sh`, not in the profile, and is only needed for softwares which do not create their own.
+The profile exports the base directories with a `${VAR:-default}` fallback so that an inherited value is never overridden, then the per software variables, alphabetically. Creating directories belongs in `home/.chezmoiscripts/run_onchange_before_00-xdg-directories.sh`, not in the profile, and is only needed for softwares which do not create their own.
 
 macOS GUI applications inherit their environment from launchd rather than from the profile, so these variables only reach softwares started from a terminal.
 
 ## Checks
 
 ```sh
-sh -n etc/sh/profile
-dash -eu -c '. ./etc/sh/profile'
-zsh -n etc/zsh/zshrc
+sh -n home/dot_profile
+dash -eu -c '. ./home/dot_profile'
+zsh -n home/dot_config/zsh/dot_zshrc
+test/linux-container.sh -m debian:12
 ```
 
 ## Commits
 
-Short imperative subject, no prefix. A body only when the reason is not obvious, explaining why rather than what. Never hard-wrap.
+Conventional commit subject, no body unless the reason is not obvious, explaining why rather than what. Never hard-wrap.

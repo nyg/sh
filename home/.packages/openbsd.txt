@@ -1,0 +1,9 @@
+colorls
+curl
+git
+jdk
+maven
+unzip
+vim
+zip
+zsh

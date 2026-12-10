@@ -1,0 +1,43 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Brewfile: {{ include ".packages/Brewfile" | sha256sum }}
+
+set -eu
+
+PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+if ! command -v brew > /dev/null 2>&1
+then
+    echo Homebrew is missing, install it from https://brew.sh first >&2
+    exit 1
+fi
+
+echo Installing Brewfile packages…
+brew bundle install --no-upgrade --file="{{ joinPath .chezmoi.sourceDir ".packages/Brewfile" }}"
+
+{{- else if and (eq .chezmoi.os "linux") (lookPath "apt-get") -}}
+#!/bin/sh
+# apt.txt: {{ include ".packages/apt.txt" | sha256sum }}
+{{- if eq .role "desktop" }}
+# apt-desktop.txt: {{ include ".packages/apt-desktop.txt" | sha256sum }}
+{{- end }}
+
+set -eu
+
+echo Installing apt packages…
+sudo apt-get update
+cat "{{ joinPath .chezmoi.sourceDir ".packages/apt.txt" }}" \
+{{- if eq .role "desktop" }}
+    "{{ joinPath .chezmoi.sourceDir ".packages/apt-desktop.txt" }}" \
+{{- end }}
+    | xargs sudo apt-get install -y
+
+{{- else if eq .chezmoi.os "openbsd" -}}
+#!/bin/sh
+# openbsd.txt: {{ include ".packages/openbsd.txt" | sha256sum }}
+
+set -eu
+
+echo Installing OpenBSD packages…
+xargs doas pkg_add -I < "{{ joinPath .chezmoi.sourceDir ".packages/openbsd.txt" }}"
+{{- end }}

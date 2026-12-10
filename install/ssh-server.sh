@@ -2,7 +2,7 @@
 
 set -eu
 
-. "$HOME/.$USER-sh/common.sh"
+. "$(dirname "$0")/../common.sh"
 
 if is_os Linux && is_installed apt
 then
@@ -12,8 +12,8 @@ then
     echo Enabling ssh.service
     sudo systemctl enable ssh
 
-    echo Linking SSH configuration file…
-    sudo ln -s "$HOME/.$USER-sh/etc/ssh/server-config.conf" /etc/ssh/sshd_config.d/custom.conf
+    echo Copying SSH configuration file…
+    sudo install -m 644 "$SH_DIR/install/ssh-server.conf" /etc/ssh/sshd_config.d/custom.conf
 
     echo Done!
 else
