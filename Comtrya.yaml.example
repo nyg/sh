@@ -1,0 +1,7 @@
+manifest_paths:
+  - https://github.com/nyg/sh#comtrya-prototype:recipes
+default_manifests:
+  - machines.mm09
+variables:
+  git_name: nyg
+  git_email: nyg@users.noreply.github.com

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+depends:
+  - mise
+actions:
+  - action: command.run
+    title: mise use --global java@temurin-27
+    command: mise
+    args: [use, --global, java@temurin-27]
+    env:
+      PATH: "{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"

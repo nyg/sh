@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+depends:
+  - sh
+  - git
+actions:
+  - action: package.install
+    name: zsh
+    where: os.name == "linux"
+  - action: directory.create
+    path: "{{ user.home_dir }}/.local/state/zsh"
+  - action: file.copy
+    from: ./zshenv
+    to: "{{ user.home_dir }}/.zshenv"
+  - action: file.copy
+    from: ./zshenv-zdotdir
+    to: "{{ user.home_dir }}/.config/zsh/.zshenv"
+  - action: file.copy
+    from: ./zprofile
+    to: "{{ user.home_dir }}/.config/zsh/.zprofile"
+  - action: file.copy
+    from: ./zshrc
+    to: "{{ user.home_dir }}/.config/zsh/.zshrc"
+  - action: directory.copy
+    from: ./p10k
+    to: "{{ user.home_dir }}/.config/zsh/p10k"
+  - action: file.copy
+    from: ./zsh-aliases.sh
+    to: "{{ user.home_dir }}/.config/sh/rc.d/zsh-aliases.sh"
+  - action: git.clone
+    repo_url: https://github.com/romkatv/powerlevel10k.git
+    directory: "{{ user.home_dir }}/.local/share/zsh/powerlevel10k"
+  - action: command.run
+    command: sh
+    args: [-c, 'getent passwd "$(id -un)" | cut -d: -f7']
+    register: login_shell
+    where: os.name == "linux"
+  - action: command.run
+    title: Make zsh the login shell
+    command: chsh
+    args: [-s, /usr/bin/zsh, "{{ user.username }}"]
+    privileged: true
+    where: os.name == "linux" && registered.login_shell.stdout != "/usr/bin/zsh"

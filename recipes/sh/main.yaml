@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+actions:
+  - action: directory.create
+    path: "{{ user.home_dir }}/.local/bin"
+  - action: directory.create
+    path: "{{ user.home_dir }}/.local/state/bash"
+  - action: directory.create
+    path: "{{ user.home_dir }}/.local/state/less"
+  - action: directory.create
+    path: "{{ user.home_dir }}/.local/state/node"
+  - action: file.copy
+    from: ./profile
+    to: "{{ user.home_dir }}/.profile"
+  - action: file.copy
+    from: ./bashrc
+    to: "{{ user.home_dir }}/.bashrc"
+  - action: file.copy
+    from: ./inputrc
+    to: "{{ user.home_dir }}/.inputrc"
+  - action: file.copy
+    from: ./profile.d/01-local-path.sh
+    to: "{{ user.home_dir }}/.config/sh/profile.d/01-local-path.sh"
+  - action: file.copy
+    from: ./profile.d/10-brew.sh
+    to: "{{ user.home_dir }}/.config/sh/profile.d/10-brew.sh"
+    where: os.name == "macos"
+  - action: file.copy
+    from: ./rc.d/aliases.sh
+    to: "{{ user.home_dir }}/.config/sh/rc.d/aliases.sh"

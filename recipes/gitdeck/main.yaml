@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: os.name == "linux"
+depends:
+  - git
+  - node
+actions:
+  - action: git.clone
+    repo_url: https://github.com/debba/gitdeck.git
+    directory: "{{ user.home_dir }}/.local/opt/gitdeck"
+  - action: command.run
+    title: Build gitdeck
+    command: sh
+    args: [-c, 'pnpm install --frozen-lockfile && pnpm run build']
+    dir: "{{ user.home_dir }}/.local/opt/gitdeck"
+    env:
+      PATH: "{{ user.home_dir }}/.local/share/mise/shims:{{ user.home_dir }}/.local/bin:/usr/bin:/bin"
+  - action: directory.create
+    path: "{{ user.home_dir }}/.gitdeck"
+  - action: command.run
+    command: sh
+    args: [-c, 'test -f "$HOME/.config/gitdeck/env" && echo yes || true']
+    register: env_file
+  - action: file.copy
+    from: ./env.example
+    to: "{{ user.home_dir }}/.config/gitdeck/env"
+    chmod: 600
+    where: registered.env_file.stdout != "yes"
+  - action: file.copy
+    from: ./start
+    to: "{{ user.home_dir }}/.config/gitdeck/start"
+    chmod: 755
+  - action: file.copy
+    from: ./gitdeck.service
+    to: "{{ user.home_dir }}/.config/systemd/user/gitdeck.service"
+  - action: command.run
+    title: Keep user services running after logout
+    command: loginctl
+    args: [enable-linger, "{{ user.username }}"]
+    privileged: true
+  - action: command.run
+    command: systemctl
+    args: [--user, daemon-reload]
+  - action: command.run
+    command: systemctl
+    args: [--user, enable, --now, gitdeck.service]

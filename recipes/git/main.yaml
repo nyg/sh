@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+actions:
+  - action: package.install
+    name: git
+  - action: command.run
+    command: sh
+    args: [-c, 'command -v gh || true']
+    register: gh
+  - action: file.copy
+    from: ./config
+    to: "{{ user.home_dir }}/.config/git/config"
+    template: true
+  - action: file.copy
+    from: ./global-ignore
+    to: "{{ user.home_dir }}/.config/git/global-ignore"

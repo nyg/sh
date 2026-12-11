@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+depends:
+  - sh
+actions:
+  - action: package.install
+    name: mise
+    where: os.name == "macos"
+  - action: package.install
+    list: [curl, libatomic1, xz-utils]
+    where: os.name == "linux"
+  - action: command.run
+    title: Install mise into ~/.local/bin
+    command: sh
+    args: [-c, '[ -x "$HOME/.local/bin/mise" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$HOME/.local/bin/mise" sh']
+    where: os.name == "linux"
+  - action: file.copy
+    from: ./profile.sh
+    to: "{{ user.home_dir }}/.config/sh/profile.d/20-mise.sh"
+  - action: file.copy
+    from: ./rc.sh
+    to: "{{ user.home_dir }}/.config/sh/rc.d/mise.sh"
