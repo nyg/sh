@@ -1,13 +1,13 @@
 # AGENTS.md
 
-Personal dotfiles and machine provisioning repository, applied with chezmoi from `~/.local/share/chezmoi`. Targets macOS (brew), Linux (apt) and, occasionally, OpenBSD.
+Personal dotfiles and machine provisioning repository, applied with chezmoi from `~/.local/share/chezmoi`. Targets macOS (brew) and Linux (apt).
 
 ## Layout
 
 * `.chezmoiroot` makes `home` the chezmoi source state, mirroring `$HOME` with chezmoi's `dot_`, `private_`, `executable_`, `modify_` and `.tmpl` naming,
 * `home/.chezmoi.toml.tmpl` asks the machine data at `chezmoi init`: `role` (`desktop` or `server`), `runtimes` (bool), git `name` and `email`,
 * `home/.chezmoiscripts` run scripts, `run_onchange_` with a hash comment of each input they read, so they rerun when it changes,
-* `home/.packages` package lists read by the packages script: `Brewfile`, `apt.txt`, `apt-desktop.txt`, `openbsd.txt`,
+* `home/.packages` package lists read by the packages script: `Brewfile`, `apt.txt`, `apt-desktop.txt`,
 * `home/.chezmoiexternal.toml.tmpl` downloaded files: powerlevel10k and the MesloLGS fonts,
 * `home/.chezmoiignore` per OS and per machine data exclusions,
 * `install`, `configure`, `update`, `uninstall` scripts run by hand, for software only some machines need,

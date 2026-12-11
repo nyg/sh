@@ -9,11 +9,7 @@ is_installed() {
 #
 # OS Specific
 
-if is_os OpenBSD
-then
-    alias l='colorls -FlAGhT'
-
-elif is_os FreeBDS
+if is_os FreeBDS
 then
     alias l='ls -FlAGh'
     alias open='xdg-open'

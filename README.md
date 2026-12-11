@@ -42,7 +42,7 @@ apt-update.sh             # apt update, full-upgrade, autoremove and clean
 `.chezmoiroot` points chezmoi at `home`, which mirrors `$HOME`: `dot_` stands for a leading dot, `private_` for a `0700` or `0600` mode, `executable_` for the executable bit, and `.tmpl` files are rendered with the machine's answers and OS.
 
 * `home/.chezmoiscripts` runs the packages, mise, fonts, gitdeck and login shell steps, each only when its input changes,
-* `home/.packages` holds the `Brewfile` for macOS, the apt lists for Debian, and the OpenBSD packages,
+* `home/.packages` holds the `Brewfile` for macOS and the apt lists for Debian,
 * `home/.chezmoiexternal.toml.tmpl` downloads powerlevel10k and the MesloLGS fonts,
 * `home/dot_config/mise/config.toml.tmpl` lists the runtimes,
 * `install`, `configure`, `update`, `uninstall` are scripts to run by hand, for software only some machines need, e.g. `~/.local/share/chezmoi/install/postman.sh`,
