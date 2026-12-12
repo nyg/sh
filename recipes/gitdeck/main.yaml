@@ -15,6 +15,7 @@ actions:
     dir: "{{ user.home_dir }}/.local/opt/gitdeck"
     env:
       PATH: "{{ user.home_dir }}/.local/share/mise/shims:{{ user.home_dir }}/.local/bin:/usr/bin:/bin"
+      pnpm_config_allow_builds: '{"esbuild":true}'
   - action: directory.create
     path: "{{ user.home_dir }}/.gitdeck"
   - action: command.run
