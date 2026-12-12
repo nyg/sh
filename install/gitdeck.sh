@@ -39,7 +39,7 @@ then
     fi
 
     echo Building gitdeck…
-    (cd "$gitdeck_dir"; pnpm install --frozen-lockfile; pnpm run build)
+    (cd "$gitdeck_dir"; export pnpm_config_allow_builds='{"esbuild":true}'; pnpm install --frozen-lockfile; pnpm run build)
 
     echo Creating directories…
     mkdir -p "$XDG_CONFIG_HOME/gitdeck" \
