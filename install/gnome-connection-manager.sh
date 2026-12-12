@@ -2,7 +2,7 @@
 
 set -eu
 
-. "$HOME/.$USER-sh/common.sh"
+. "$(dirname "$0")/../common.sh"
 
 if is_os Linux && is_installed apt
 then
@@ -14,7 +14,7 @@ fi
 if ! is_installed python
 then
     echo Installing Python…
-    . "$HOME/.$USER-sh/install/python.sh"
+    . "$SH_DIR/install/python.sh"
 fi
 
 echo Cloning gcm repository…

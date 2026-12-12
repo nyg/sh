@@ -1,0 +1,11 @@
+asciinema
+dconf-editor
+flameshot
+fontconfig
+gnome-tweaks
+gparted
+meld
+samba
+sshpass
+terminator
+vlc

@@ -1,0 +1,22 @@
+[".local/share/zsh/powerlevel10k"]
+    type = "archive"
+    url = "https://github.com/romkatv/powerlevel10k/archive/refs/heads/master.tar.gz"
+    exact = true
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+{{- if eq .role "desktop" }}
+{{- $fontDir := ".local/share/fonts" }}
+{{- if eq .chezmoi.os "darwin" }}
+{{-   $fontDir = "Library/Fonts" }}
+{{- end }}
+{{- if not (or (stat "/Library/Fonts/MesloLGS NF Regular.ttf") (stat "/Library/Fonts/MesloLGS%20NF%20Regular.ttf")) }}
+{{-   range list "Regular" "Bold" "Italic" "Bold Italic" }}
+
+["{{ $fontDir }}/MesloLGS NF {{ . }}.ttf"]
+    type = "file"
+    url = "https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20{{ . | replace " " "%20" }}.ttf"
+    refreshPeriod = "720h"
+{{-   end }}
+{{- end }}
+{{- end }}

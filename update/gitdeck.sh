@@ -2,13 +2,14 @@
 
 set -eu
 
-. "$HOME/.$USER-sh/common.sh"
+. "$(dirname "$0")/../common.sh"
 
 if is_os Linux && is_installed apt
 then
     echo Updating gitdeck…
     cd "$HOME/.local/opt/gitdeck"
     git pull --ff-only
+    export pnpm_config_allow_builds='{"esbuild":true}'
     pnpm install
     pnpm run build
 

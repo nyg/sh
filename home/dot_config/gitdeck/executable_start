@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+
+set -eu
+
+exec "${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims/node" dist/server.js

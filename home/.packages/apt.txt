@@ -1,0 +1,11 @@
+ca-certificates
+curl
+git
+htop
+jq
+libatomic1
+tree
+unzip
+vim
+xz-utils
+zsh

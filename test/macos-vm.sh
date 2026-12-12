@@ -4,20 +4,18 @@ set -eu
 
 usage()
 {
-    echo "Usage: $0 [-f brew-formulae.txt] [-c brew-casks.txt] [-s disk-size-gb] [-k] [base-vm]" >&2
+    echo "Usage: $0 [-b] [-s disk-size-gb] [-k] [base-vm]" >&2
     exit 1
 }
 
-formulae=
-casks=
+full_brewfile=0
 disk_size=100
 keep=0
 
-while getopts f:c:s:k opt
+while getopts bs:k opt
 do
     case $opt in
-        f) formulae=$(realpath "$OPTARG") ;;
-        c) casks=$(realpath "$OPTARG") ;;
+        b) full_brewfile=1 ;;
         s) disk_size=$OPTARG ;;
         k) keep=1 ;;
         *) usage ;;
@@ -98,7 +96,7 @@ step()
 # Each step runs in a new login zsh, so it sees what previous steps added to the profile.
 in_login_shell()
 {
-    echo "cd \"\$HOME/.\$USER-sh\" 2>/dev/null; NONINTERACTIVE=1 zsh -lc '$1'"
+    echo "NONINTERACTIVE=1 zsh -lc '$1'"
 }
 
 echo "Cloning $base into ${vm}…"
@@ -123,42 +121,24 @@ do
 done
 
 echo Copying checkout to the VM…
-tar -C "$repo_dir" --exclude .git --exclude softwares --exclude test/logs --exclude .DS_Store -cf - . \
-    | vm_ssh 'rm -rf /tmp/sh && mkdir /tmp/sh && tar -C /tmp/sh -xf -'
-[ -n "$formulae" ] && vm_ssh 'cat > /tmp/brew-formulae.txt' < "$formulae"
-[ -n "$casks" ] && vm_ssh 'cat > /tmp/brew-casks.txt' < "$casks"
-printf 'Test User\ntest@example.com\n' > "$work_dir/git-answers"
+COPYFILE_DISABLE=1 tar -C "$repo_dir" --no-xattrs --exclude .git --exclude .claude --exclude test/logs --exclude .DS_Store -cf - . \
+    | vm_ssh 'mkdir -p "$HOME/.local/share/chezmoi" && tar -C "$HOME/.local/share/chezmoi" -xf -'
+
+if [ $full_brewfile -eq 0 ]
+then
+    printf 'brew "chezmoi"\nbrew "gnupg"\nbrew "jq"\nbrew "mise"\nbrew "pinentry-mac"\n' \
+        | vm_ssh 'cat > "$HOME/.local/share/chezmoi/home/.packages/Brewfile"'
+fi
+
+chezmoi=/opt/homebrew/bin/chezmoi
 
 echo "Running steps, logs in $log_dir"
-step bootstrap.sh "$(in_login_shell 'sh /tmp/sh/bootstrap.sh')"
-step "copy checkout" 'mkdir -p "$HOME/.$USER-sh" && cp -R /tmp/sh/. "$HOME/.$USER-sh/"'
-
-for script in configure/xdg.sh \
-              configure/brew.sh \
-              configure/zsh.sh \
-              install/zsh-p10k.sh \
-              install/zsh-defer.sh \
-              configure/brew-cron.sh \
-              configure/ssh-client.sh \
-              configure/git.sh \
-              configure/vim.sh \
-              configure/colima.sh \
-              install/pyenv.sh \
-              install/jenv.sh \
-              install/nvm.sh \
-              install/mvnd.sh \
-              install/visualvm.sh \
-              install/gpg.sh \
-              install/mariadb.sh
-do
-    input=/dev/null
-    [ "$script" = configure/git.sh ] && input="$work_dir/git-answers"
-    step "$script" "$(in_login_shell "./$script")" "$input"
-done
-
-[ -n "$formulae" ] && step "brew formulae" "$(in_login_shell 'sh test/brew-replay.sh formula /tmp/brew-formulae.txt')"
-[ -n "$casks" ] && step "brew casks" "$(in_login_shell 'sh test/brew-replay.sh cask /tmp/brew-casks.txt')"
-step "shell check" "$(in_login_shell 'sh test/check-shell.sh')"
+step "install Homebrew" 'NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+step "install chezmoi" "$(in_login_shell '/opt/homebrew/bin/brew install chezmoi')"
+step "chezmoi init --apply" "$(in_login_shell "$chezmoi init --apply --promptChoice \"Machine role=desktop\" --promptBool \"Install language runtimes with mise=true\" --promptString \"Git user name=Test User,Git user email=test@example.com\"")"
+step "second apply runs nothing" "$(in_login_shell "output=\$($chezmoi apply --verbose 2>&1); echo \"\$output\"; [ -z \"\$output\" ]")"
+step "chezmoi verify" "$(in_login_shell "$chezmoi verify")"
+step "shell check" "$(in_login_shell 'sh "$HOME/.local/share/chezmoi/test/check-shell.sh" desktop true')"
 
 echo
 echo "$passed passed, $failed failed, logs in $log_dir"

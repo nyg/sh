@@ -1,0 +1,10 @@
+{{- if and (eq .chezmoi.os "linux") (eq .role "desktop") -}}
+#!/bin/sh
+
+set -eu
+
+command -v fc-cache > /dev/null 2>&1 || exit 0
+
+echo Refreshing font cache…
+fc-cache -f "$HOME/.local/share/fonts"
+{{- end }}

@@ -2,7 +2,7 @@
 
 set -eu
 
-. "$HOME/.$USER-sh/common.sh"
+. "$(dirname "$0")/../common.sh"
 
 if is_os Darwin
 then

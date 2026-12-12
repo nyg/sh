@@ -1,81 +1,68 @@
 # sh
 
+Dotfiles and machine setup, applied with [chezmoi](https://www.chezmoi.io), with language runtimes managed by [mise](https://mise.jdx.dev).
+
 ## Bootstrap
 
-```sh
-# curl
-sh <(curl -s https://raw.githubusercontent.com/nyg/sh/master/bootstrap.sh)
-
-# wget
-sh <(wget -q -O - https://raw.githubusercontent.com/nyg/sh/master/bootstrap.sh)
-```
-
-This will install `git` and clone this repository in `$HOME/.$USER-sh`.
-
-## Description
-
-Files are divided in multiple folders:
-
-* `etc` configuration files, one folder per software,
-* `bin` miscellaneous scripts, directory is added to the path,
-* `install` installation scripts, one per software,
-* `uninstall` uninstallation scripts,
-* `configure` configuration scripts (for softwares that are already installed),
-* `update` update scripts for installed softwares,
-* `softwares` install location for zsh plugins, standalone applications such as Postman or SQLDeveloper go into `~/.local/opt`,
-* `backup` backup scripts for specific OSes,
-* `test` run of the macOS post-install flow in a throwaway Tart VM.
-
-`common.sh` holds the helpers shared by these scripts.
-
-The shell reads `etc/sh/profile` in login shells, which exports the environment and sources `etc/sh/profile.d/*`. Interactive shells read `etc/bash/bashrc` or `etc/zsh/zshrc`, both sourcing `etc/sh/rc.d/*`, where install scripts symlink the initialization of each software. See [AGENTS.md](AGENTS.md) for the conventions these files follow.
-
-## Examples
-
-Examples of post-install flows.
-
-### Ubuntu VM
+macOS, after installing [Homebrew](https://brew.sh):
 
 ```sh
-sh <(wget -q -O - https://raw.githubusercontent.com/nyg/sh/master/bootstrap.sh)
-
-./configure/xdg.sh
-
-./configure/zsh.sh
-./install/zsh-p10k.sh
-./install/zsh-defer.sh # optional (used for nvm)
-./configure/profile.sh # if display manager doesn't start a login shell
-
-apt-update.sh
-
-./configure/git.sh
-
-./install/misc-linux-apt.sh
-./configure/vim.sh
-
-./install/ssh-server.sh
-# copy GitHub keys from host
-#   scp ~/.ssh/git@github.com* <user>@<ip>:~/.ssh/
-# change repo remote url to ssh
-#   git remote set-url origin git@github.com:nyg/sh.git
-
-./install/nvm.sh
-./install/pyenv.sh
-./install/jenv.sh
-
-./install/visualvm.sh
-./install/jetbrains-toolbox.sh
-./install/sqldeveloper.sh
-
-./install/brave-browser.sh
-./install/postman.sh
-./install/sublime-text.sh
-./install/typora.sh
-./install/vscodium.sh
+brew install chezmoi
+chezmoi init --apply nyg/sh
 ```
 
-### Other machines
+Debian, Ubuntu or Raspberry Pi OS, with `curl` and `git` installed:
 
+```sh
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply nyg/sh
+```
+
+`chezmoi init` clones this repository into `~/.local/share/chezmoi` and asks four questions, saved in `~/.config/chezmoi/chezmoi.toml`, outside the repository:
+
+* machine role, `desktop` or `server`: desktops also get the GUI apt packages, the MesloLGS fonts for powerlevel10k, Java and the TypeScript language servers,
+* whether to install language runtimes with mise,
+* git user name and email.
+
+To answer them again, run `chezmoi init --prompt`.
+
+## Daily use
+
+```sh
+chezmoi update            # pull this repository and apply it
+chezmoi diff              # what apply would change
+chezmoi apply             # write the files and run the scripts whose input changed
+chezmoi edit ~/.profile   # edit the source of a managed file
+chezmoi cd                # open a shell in the repository, to commit and push
+mise upgrade              # upgrade node, python, pnpm, java…
+apt-update.sh             # apt update, full-upgrade, autoremove and clean
+```
+
+## How it works
+
+`.chezmoiroot` points chezmoi at `home`, which mirrors `$HOME`: `dot_` stands for a leading dot, `private_` for a `0700` or `0600` mode, `executable_` for the executable bit, and `.tmpl` files are rendered with the machine's answers and OS.
+
+* `home/.chezmoiscripts` runs the packages, mise, fonts, gitdeck and login shell steps, each only when its input changes,
+* `home/.packages` holds the `Brewfile` for macOS and the apt lists for Debian,
+* `home/.chezmoiexternal.toml.tmpl` downloads powerlevel10k and the MesloLGS fonts,
+* `home/dot_config/mise/config.toml.tmpl` lists the runtimes,
+* `install`, `configure`, `update`, `uninstall` are scripts to run by hand, for software only some machines need, e.g. `~/.local/share/chezmoi/install/postman.sh`,
+* `backup` backs up a Mac before reinstalling it,
+* `test` runs the setup in Debian containers and a macOS VM.
+
+The shell reads `~/.profile` in login shells, which exports the environment and sources `~/.config/sh/profile.d/*`. Interactive shells read `~/.bashrc` or `~/.config/zsh/.zshrc`, both sourcing `~/.config/sh/rc.d/*`. See [AGENTS.md](AGENTS.md) for the conventions these files follow.
+
+## Tests
+
+```sh
+test/linux-container.sh -m debian:12                     # server with runtimes, migrated from the old layout
+test/linux-container.sh -n -p linux/amd64 debian:13      # server without runtimes, on x86_64
+test/linux-container.sh -r desktop debian:13             # desktop
+test/macos-vm.sh mac27                                   # macOS in a Tart VM, with a reduced Brewfile unless -b
+```
+
+## Other machines
+
+* [Migrating from the old layout](MIGRATING.md),
 * [macOS](MACOS.md),
 * [Raspberry Pi 5, server](RPI5-server.md),
 * [Raspberry Pi 5, desktop](RPI5-desktop.md),

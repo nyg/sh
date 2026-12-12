@@ -1,3 +1,0 @@
-export PYENV_ROOT="$XDG_DATA_HOME/pyenv"
-add_to_path -p "$PYENV_ROOT/bin"
-add_to_path -p "$PYENV_ROOT/shims"

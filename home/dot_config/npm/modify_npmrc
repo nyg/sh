@@ -1,0 +1,8 @@
+{{- /* chezmoi:modify-template */ -}}
+save-exact=true
+allow-scripts=pnpm
+{{- range splitList "\n" .chezmoi.stdin }}
+{{- if contains ":_authToken=" . }}
+{{ . }}
+{{- end }}
+{{- end }}
