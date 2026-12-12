@@ -1,0 +1,259 @@
+use std::collections::HashSet;
+use std::io;
+
+use ratatui::DefaultTerminal;
+use ratatui::Frame;
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use ratatui::layout::{Constraint, Layout};
+use ratatui::style::{Color, Modifier, Style, Stylize};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph, Wrap};
+
+use crate::catalog::Tree;
+use crate::selection::{Mark, Selection};
+
+pub enum Outcome {
+    Quit,
+    Apply { dry_run: bool },
+}
+
+pub struct App<'a> {
+    tree: &'a Tree,
+    pub selection: Selection,
+    machine: String,
+    config: String,
+    expanded: HashSet<usize>,
+    list: ListState,
+    reviewing: bool,
+    message: Option<String>,
+}
+
+impl<'a> App<'a> {
+    pub fn new(tree: &'a Tree, selection: Selection, machine: String, config: String) -> App<'a> {
+        let expanded = (0..tree.nodes.len())
+            .filter(|&i| {
+                let node = &tree.nodes[i];
+                !node.children.is_empty() && (node.variable.is_none() || node.pick_one)
+            })
+            .collect();
+        App {
+            tree,
+            selection,
+            machine,
+            config,
+            expanded,
+            list: ListState::default().with_selected(Some(0)),
+            reviewing: false,
+            message: None,
+        }
+    }
+
+    pub fn back_to_list(&mut self) {
+        self.reviewing = false;
+    }
+
+    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> io::Result<Outcome> {
+        loop {
+            terminal.draw(|frame| self.draw(frame))?;
+            if let Event::Key(key) = event::read()?
+                && key.kind == KeyEventKind::Press
+                && let Some(outcome) = self.on_key(key)
+            {
+                return Ok(outcome);
+            }
+        }
+    }
+
+    fn rows(&self) -> Vec<usize> {
+        let mut rows = Vec::new();
+        let mut stack: Vec<usize> = self.tree.roots.iter().rev().copied().collect();
+        while let Some(i) = stack.pop() {
+            rows.push(i);
+            if self.expanded.contains(&i) {
+                stack.extend(self.tree.nodes[i].children.iter().rev());
+            }
+        }
+        rows
+    }
+
+    fn on_key(&mut self, key: KeyEvent) -> Option<Outcome> {
+        self.message = None;
+        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+            return Some(Outcome::Quit);
+        }
+        if self.reviewing {
+            match key.code {
+                KeyCode::Enter => return Some(Outcome::Apply { dry_run: false }),
+                KeyCode::Char('d') => return Some(Outcome::Apply { dry_run: true }),
+                KeyCode::Esc | KeyCode::Backspace | KeyCode::Char('q') => self.reviewing = false,
+                _ => {}
+            }
+            return None;
+        }
+
+        let rows = self.rows();
+        let row = self.list.selected().unwrap_or(0).min(rows.len() - 1);
+        let node = rows[row];
+        let last = rows.len() - 1;
+        match key.code {
+            KeyCode::Char('q') | KeyCode::Esc => return Some(Outcome::Quit),
+            KeyCode::Down | KeyCode::Char('j') => self.list.select(Some((row + 1).min(last))),
+            KeyCode::Up | KeyCode::Char('k') => self.list.select(Some(row.saturating_sub(1))),
+            KeyCode::PageDown => self.list.select(Some((row + 10).min(last))),
+            KeyCode::PageUp => self.list.select(Some(row.saturating_sub(10))),
+            KeyCode::Home | KeyCode::Char('g') => self.list.select(Some(0)),
+            KeyCode::End | KeyCode::Char('G') => self.list.select(Some(last)),
+            KeyCode::Char(' ') => self.message = self.selection.toggle(self.tree, node),
+            KeyCode::Right | KeyCode::Char('l') => {
+                if !self.tree.nodes[node].children.is_empty() {
+                    self.expanded.insert(node);
+                }
+            }
+            KeyCode::Left | KeyCode::Char('h') => {
+                if self.expanded.contains(&node) {
+                    self.expanded.remove(&node);
+                } else if let Some(parent) = self.tree.nodes[node].parent {
+                    self.list.select(rows.iter().position(|&r| r == parent));
+                }
+            }
+            KeyCode::Enter => {
+                if self.selection.manifests(self.tree).is_empty() {
+                    self.message = Some("Nothing selected".into());
+                } else {
+                    self.reviewing = true;
+                }
+            }
+            _ => {}
+        }
+        None
+    }
+
+    fn draw(&mut self, frame: &mut Frame) {
+        let [header, body, message, help] = Layout::vertical([
+            Constraint::Length(2),
+            Constraint::Fill(1),
+            Constraint::Length(1),
+            Constraint::Length(1),
+        ])
+        .areas(frame.area());
+
+        let count = self.selection.manifests(self.tree).len();
+        frame.render_widget(
+            Paragraph::new(Line::from(vec![
+                " sh-setup ".bold().reversed(),
+                format!("  {}", self.machine).into(),
+                format!("  {count} recipes").dark_gray(),
+            ])),
+            header,
+        );
+
+        if self.reviewing {
+            frame.render_widget(self.review(), body);
+            frame.render_widget(
+                Line::from(" enter apply   d dry run   esc back").dark_gray(),
+                help,
+            );
+        } else {
+            let marks = self.selection.marks(self.tree);
+            let items: Vec<ListItem> = self
+                .rows()
+                .iter()
+                .map(|&i| ListItem::new(self.row(i, &marks)))
+                .collect();
+            let list = List::new(items).highlight_style(Style::new().bg(Color::DarkGray));
+            frame.render_stateful_widget(list, body, &mut self.list);
+            frame.render_widget(
+                Line::from(" ↑↓ move   space select   ←→ fold   enter review   q quit").dark_gray(),
+                help,
+            );
+        }
+        if let Some(text) = &self.message {
+            frame.render_widget(Line::from(format!(" {text}")).yellow(), message);
+        }
+    }
+
+    fn row(&self, i: usize, marks: &[Mark]) -> Line<'static> {
+        let node = &self.tree.nodes[i];
+        let fold = match (node.children.is_empty(), self.expanded.contains(&i)) {
+            (true, _) => "  ",
+            (false, true) => "▾ ",
+            (false, false) => "▸ ",
+        };
+        let mut spans = vec![Span::raw(format!(" {}{fold}", "  ".repeat(node.depth)))];
+        let mut reason = None;
+
+        if let Some(parent) = node.parent.filter(|_| self.tree.is_choice(i)) {
+            let chosen = self.selection.choice.get(&parent) == Some(&i);
+            let style = if marks[parent].is_on() {
+                Style::new().green()
+            } else {
+                Style::new().dark_gray()
+            };
+            spans.push(Span::styled(if chosen { "(•)" } else { "( )" }, style));
+        } else if self.tree.is_selectable(i) {
+            spans.push(match marks[i] {
+                Mark::Explicit => Span::raw("[x]").green(),
+                Mark::Needed(by) => {
+                    reason = Some(format!("  needed by {}", self.tree.nodes[by].label));
+                    Span::raw("[•]").yellow()
+                }
+                Mark::Off => Span::raw("[ ]"),
+            });
+        } else {
+            let members = self.tree.members(i);
+            let on = members.iter().filter(|&&m| marks[m].is_on()).count();
+            spans.push(match on {
+                0 => Span::raw("[ ]"),
+                n if n == members.len() => Span::raw("[x]").green(),
+                _ => Span::raw("[-]").yellow(),
+            });
+            if node.variable.is_some() {
+                reason = Some(format!("  {on}/{}", members.len()));
+            }
+        }
+
+        let label = Span::raw(format!(" {}", node.label));
+        spans.push(if marks[i].is_on() {
+            label.add_modifier(Modifier::BOLD)
+        } else {
+            label
+        });
+        if let Some(note) = &node.note {
+            spans.push(Span::raw(format!("  {note}")).dark_gray());
+        }
+        if let Some(reason) = reason {
+            spans.push(Span::raw(reason).yellow().dim());
+        }
+        Line::from(spans)
+    }
+
+    fn review(&self) -> Paragraph<'static> {
+        let manifests = self.selection.manifests(self.tree);
+        let mut lines = vec![
+            Line::from(""),
+            Line::from(" Recipes to apply, with what they depend on:".bold()),
+            Line::from(format!("   {}", manifests.join(", "))),
+            Line::from(""),
+        ];
+        let variables: Vec<_> = self
+            .selection
+            .variables(self.tree)
+            .into_iter()
+            .filter(|(_, v)| !v.is_empty())
+            .collect();
+        if !variables.is_empty() {
+            lines.push(Line::from(" Choices:".bold()));
+            lines.extend(
+                variables
+                    .into_iter()
+                    .map(|(k, v)| Line::from(format!("   {k} = {v}"))),
+            );
+            lines.push(Line::from(""));
+        }
+        lines.push(Line::from(" Selection saved to the comtrya config:".bold()));
+        lines.push(Line::from(format!("   {}", self.config)));
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .block(Block::new())
+    }
+}

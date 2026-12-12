@@ -1,0 +1,168 @@
+- id: sh
+  label: Shell profile
+  note: XDG directories, PATH, aliases
+  manifest: sh
+- id: editors
+  label: Shell and editor
+  children:
+    - id: zsh
+      note: powerlevel10k prompt, login shell
+      manifest: zsh
+      default: true
+    - id: vim
+      manifest: vim
+      default: true
+- id: git
+  note: config, global ignore, gh credential helper
+  manifest: git
+  default: true
+- id: tools
+  label: CLI tools
+  note: curl htop jq tree unzip
+  manifest: tools
+  os: linux
+  default: true
+- id: brew
+  label: Homebrew
+  manifest: brew
+  os: macos
+  default: true
+  children:
+    - id: brew-formulae
+      label: Formulae
+      variable: brew_formulae
+      values:
+        - actionlint
+        - asciinema
+        - bat
+        - bison
+        - chromaprint
+        - cloc
+        - cmake
+        - colima
+        - coreutils
+        - dash-mpd-cli
+        - docker
+        - docker-buildx
+        - docker-compose
+        - duf
+        - espeak-ng
+        - exiftool
+        - eza
+        - ffmpeg
+        - flex
+        - gh
+        - git-cliff
+        - glow
+        - gnu-sed
+        - gnupg
+        - htop
+        - hugo
+        - imagemagick
+        - jdtls
+        - jless
+        - jq
+        - libimobiledevice
+        - libirecovery
+        - librsvg
+        - lld
+        - llvm
+        - mas
+        - mingw-w64
+        - mkcert
+        - mole
+        - nmap
+        - nss
+        - opencode
+        - pinentry-mac
+        - pipx
+        - pkgconf
+        - podman
+        - poppler
+        - pyright
+        - python-tk@3.14
+        - qemu
+        - rust
+        - rustup
+        - sevenzip
+        - shellcheck
+        - smartmontools
+        - tcl-tk
+        - tree
+        - unzip
+        - uv
+        - wget
+        - xdg-ninja
+        - yt-dlp
+    - id: brew-casks
+      label: Casks
+      variable: brew_casks
+      values:
+        - alt-tab
+        - brave-browser
+        - bruno
+        - claude
+        - claude-code
+        - db-browser-for-sqlite
+        - discord
+        - firefox
+        - free-ruler
+        - ghostty
+        - google-chrome
+        - handy
+        - iina
+        - imageoptim
+        - imazing-converter
+        - jetbrains-toolbox
+        - linearmouse
+        - markedit
+        - onyx
+        - postman
+        - puremac
+        - rectangle
+        - sequel-ace
+        - signal
+        - spotify
+        - taskexplorer
+        - telegram
+        - temurin
+        - the-unarchiver
+        - transmission
+        - typora
+        - vagrant
+        - visualvm
+        - vlc
+        - vmware-fusion
+        - vscodium
+        - whatsapp
+        - xquartz
+        - zed
+- id: mise
+  note: runtime version manager
+  manifest: mise
+  children:
+    - id: node
+      label: Node.js
+      note: lts, with pnpm
+      manifest: node
+    - id: python
+      label: Python 3
+      manifest: python
+    - id: java
+      label: Java
+      note: Temurin
+      manifest: java
+      variable: java_version
+      pick: one
+      children:
+        - value: temurin-21
+          label: 21 LTS
+        - value: temurin-25
+          label: 25 LTS
+          default: true
+        - value: temurin-27
+          label: "27"
+- id: gitdeck
+  note: web dashboard of git repositories, systemd user service
+  manifest: gitdeck
+  os: linux

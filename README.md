@@ -1,5 +1,19 @@
 # sh
 
+## Setup
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nyg/sh/comtrya-prototype/install.sh | sh
+```
+
+This downloads the repository to `~/.local/share/sh`, installs [comtrya](https://comtrya.dev) and `sh-setup` to `~/.local/bin`, then opens `sh-setup`: a list of the recipes in `catalog.yaml`, where space selects a recipe and also marks the recipes it depends on. Enter shows what will be applied, then applies it with comtrya, or shows a dry run first.
+
+`sh-setup` saves the selection to `~/.config/sh/selection.yaml` and the comtrya configuration to `~/.config/Comtrya.yaml` (`~/Library/Application Support/Comtrya.yaml` on macOS). Run the same command again to get the latest recipes and change the selection, or `sh-setup --apply` to apply the saved selection without the list.
+
+* `catalog.yaml` the tree shown by `sh-setup`: labels, groups, package lists and version choices,
+* `recipes/<name>/main.yaml` one comtrya manifest per recipe, with its files next to it and the recipes it needs in `depends`,
+* `setup` the source of `sh-setup`, in Rust with ratatui.
+
 ## Bootstrap
 
 ```sh

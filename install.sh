@@ -1,0 +1,69 @@
+#!/bin/sh
+set -eu
+
+main() {
+    branch=${SH_BRANCH:-comtrya-prototype}
+    setup_version=${SH_SETUP_VERSION:-sh-setup-v0.1.0}
+    comtrya_version=${COMTRYA_VERSION:-v0.13.0}
+    repo_dir=${XDG_DATA_HOME:-$HOME/.local/share}/sh
+    bin_dir=$HOME/.local/bin
+
+    case "$(uname -s)" in
+        Darwin) setup_os=apple-darwin comtrya_os=apple-darwin ;;
+        Linux) setup_os=unknown-linux-musl comtrya_os=unknown-linux-gnu ;;
+        *) fail "unsupported system: $(uname -s)" ;;
+    esac
+    case "$(uname -m)" in
+        arm64 | aarch64) arch=aarch64 ;;
+        x86_64 | amd64) arch=x86_64 ;;
+        *) fail "unsupported CPU: $(uname -m)" ;;
+    esac
+
+    mkdir -p "$bin_dir" "$(dirname "$repo_dir")"
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+
+    echo "Downloading the $branch branch of nyg/sh to $repo_dir"
+    fetch "https://github.com/nyg/sh/archive/refs/heads/$branch.tar.gz" "$tmp/sh.tar.gz"
+    mkdir "$tmp/sh"
+    tar -xzf "$tmp/sh.tar.gz" -C "$tmp/sh" --strip-components 1
+    rm -rf "$repo_dir"
+    mv "$tmp/sh" "$repo_dir"
+
+    if [ "$("$bin_dir/comtrya" version 2>/dev/null)" != "${comtrya_version#v}" ]; then
+        echo "Installing comtrya $comtrya_version to $bin_dir"
+        fetch "https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-$arch-$comtrya_os" "$tmp/comtrya"
+        install -m 755 "$tmp/comtrya" "$bin_dir/comtrya"
+    fi
+
+    if [ -n "${SH_SETUP_BIN:-}" ]; then
+        install -m 755 "$SH_SETUP_BIN" "$bin_dir/sh-setup"
+    else
+        echo "Installing $setup_version to $bin_dir"
+        fetch "https://github.com/nyg/sh/releases/download/$setup_version/sh-setup-$arch-$setup_os" "$tmp/sh-setup"
+        install -m 755 "$tmp/sh-setup" "$bin_dir/sh-setup"
+    fi
+
+    if (exec </dev/tty) 2>/dev/null; then
+        "$bin_dir/sh-setup" --repo "$repo_dir" "$@" </dev/tty
+    else
+        "$bin_dir/sh-setup" --repo "$repo_dir" "$@"
+    fi
+}
+
+fetch() {
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL -o "$2" "$1"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "$2" "$1"
+    else
+        fail "curl or wget is needed"
+    fi
+}
+
+fail() {
+    echo "install.sh: $1" >&2
+    exit 1
+}
+
+main "$@"

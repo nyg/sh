@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: os.name == "macos"
+actions:
+  - action: package.install
+    title: brew install formulae
+    list: {{ variables.brew_formulae | default(value="") | split(pat=" ") | json_encode() | safe }}
+    where: 'variables.brew_formulae != ""'
+  - action: package.install
+    title: brew install --cask
+    list: {{ variables.brew_casks | default(value="") | split(pat=" ") | json_encode() | safe }}
+    extra_args: [--cask]
+    where: 'variables.brew_casks != ""'

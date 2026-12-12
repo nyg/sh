@@ -4,8 +4,8 @@ depends:
   - mise
 actions:
   - action: command.run
-    title: mise use --global java@temurin-27
+    title: "mise use --global java@{{ variables.java_version | default(value='temurin-25') }}"
     command: mise
-    args: [use, --global, java@temurin-27]
+    args: [use, --global, "java@{{ variables.java_version | default(value='temurin-25') }}"]
     env:
       PATH: "{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
