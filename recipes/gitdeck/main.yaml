@@ -44,4 +44,8 @@ actions:
     args: [--user, daemon-reload]
   - action: command.run
     command: systemctl
-    args: [--user, enable, --now, gitdeck.service]
+    args: [--user, enable, gitdeck.service]
+  - action: command.run
+    title: Restart gitdeck to serve the new build
+    command: systemctl
+    args: [--user, restart, gitdeck.service]
