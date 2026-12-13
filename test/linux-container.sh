@@ -126,6 +126,7 @@ step "second sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
 step "runtimes" 'zsh -lc "node --version && pnpm --version"'
+step "login path" 'zsh -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
 
 if [ $migrate -eq 1 ]
 then
