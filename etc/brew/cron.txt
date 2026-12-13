@@ -1,2 +1,0 @@
-PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
-0 */4 * * * brew update

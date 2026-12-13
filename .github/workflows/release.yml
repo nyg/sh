@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: 'Pre-release'
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: nyg/workflows/.github/workflows/rust-release.yml@306e9447e823b31481a414ecf1c8253d739c9ee3 # v1.6.0
+    with:
+      package: sh-setup
+      working-directory: setup
+      tag-prefix: sh-setup-
+      prerelease: ${{ inputs.prerelease }}

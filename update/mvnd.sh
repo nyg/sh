@@ -1,1 +1,0 @@
-../install/mvnd.sh

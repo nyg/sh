@@ -91,7 +91,7 @@ docker exec "$container" sh -c 'apt-get update -qq \
 
 if [ $migrate -eq 1 ]
 then
-    step "old layout from master" 'git clone -q --depth 1 https://github.com/nyg/sh.git "$HOME/.user-sh" \
+    step "old layout" 'git clone -q --depth 1 --branch old-layout https://github.com/nyg/sh.git "$HOME/.user-sh" \
         && cd "$HOME/.user-sh" \
         && ./configure/xdg.sh \
         && ./configure/bash.sh \

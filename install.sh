@@ -2,8 +2,8 @@
 set -eu
 
 main() {
-    branch=${SH_BRANCH:-comtrya-prototype}
-    setup_version=${SH_SETUP_VERSION:-sh-setup-v0.3.0}
+    branch=${SH_BRANCH:-master}
+    setup_version=${SH_SETUP_VERSION:-latest}
     comtrya_version=${COMTRYA_VERSION:-v0.13.0}
     repo_dir=${XDG_DATA_HOME:-$HOME/.local/share}/sh
     bin_dir=$HOME/.local/bin
@@ -39,8 +39,12 @@ main() {
     if [ -n "${SH_SETUP_BIN:-}" ]; then
         install -m 755 "$SH_SETUP_BIN" "$bin_dir/sh-setup"
     else
-        echo "Installing $setup_version to $bin_dir"
-        fetch "https://github.com/nyg/sh/releases/download/$setup_version/sh-setup-$arch-$setup_os" "$tmp/sh-setup"
+        case "$setup_version" in
+            latest) release=latest/download ;;
+            *) release=download/$setup_version ;;
+        esac
+        echo "Installing sh-setup ($setup_version) to $bin_dir"
+        fetch "https://github.com/nyg/sh/releases/$release/sh-setup-$arch-$setup_os" "$tmp/sh-setup"
         install -m 755 "$tmp/sh-setup" "$bin_dir/sh-setup"
     fi
 

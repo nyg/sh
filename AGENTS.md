@@ -1,54 +1,41 @@
 # AGENTS.md
 
-Personal dotfiles and machine provisioning repository, cloned to `$HOME/.$USER-sh` by `bootstrap.sh`. Targets macOS (brew), Linux (apt) and, occasionally, OpenBSD.
+Personal dotfiles and machine provisioning. `install.sh` downloads this repository to `~/.local/share/sh` and runs `sh-setup`, which applies the selected recipes with comtrya. Targets macOS (Homebrew) and Debian-based Linux (apt), Raspberry Pi OS included. The [README](README.md) covers usage and layout.
 
-## Layout
+## Recipes
 
-* `common.sh` shared helpers: `is_installed`, `is_os`, `backup_if_exists`, `append_if_exists`,
-* `install`, `configure`, `update`, `uninstall` one script per software,
-* `etc` configuration files, one directory per software, symlinked into `$HOME` or the XDG directories,
-* `bin` utility scripts, added to the path,
-* `backup` backup scripts for specific OSes,
-* `test` run of the macOS post-install flow in a throwaway Tart VM,
-* root markdown files, per-machine setup walkthroughs.
+* One comtrya manifest per recipe in `recipes/<name>/main.yaml`; comtrya names it after its directory, and `uninstall.yaml` next to it becomes `<name>.uninstall`. Every `.yaml` file under `recipes` is read as a manifest, so a config file a recipe copies must not end in `.yaml` (`colima/lima-override`).
+* A recipe appears in `sh-setup` only through `catalog.yaml`. Its `depends` are the recipes `sh-setup` marks with it, and comtrya runs them first.
+* Manifests are `version: 2` unless they build a package list from a variable. Version 2 renders Tera templates value by value, so a list cannot come from a variable and a loop cannot wrap YAML; version 1 renders the whole file first, which `apt` and `brew` need for `list: {{ variables.x | split(pat=" ") | json_encode() | safe }}`. Version 1 has no `title` and no `register`.
+* `where` is Rhai. Reading `registered.x` fails the action at plan time when the action that registers `x` did not run, even behind a false `where` operand, so register unconditionally and branch on the value.
+* `file.copy` writes through symlinks, and `git.clone` skips an existing directory without updating or repairing it.
+* comtrya's own Homebrew bootstrap is broken, so the `brew` recipe installs Homebrew and the recipes that install packages on macOS depend on it. comtrya has no default package provider on Raspberry Pi OS, so `sh-setup` writes `package_provider: apt` wherever `apt-get` exists.
+* Commands run with a minimal `PATH`: give `command.run` an `env` `PATH` with `~/.local/bin`, mise's shims and Homebrew when it needs them.
+* An uninstall recipe starts with `where: variables.remove == "<name>"`: `sh-setup` runs it with `-D remove=<name>`, and the guard keeps it from running when comtrya runs every manifest in the directory.
 
 ## Shell initialization
 
-* `etc/sh/profile` login shells, environment only, linked as `$HOME/.profile` and sourced by `etc/zsh/zprofile`,
-* `etc/sh/profile.d/*` sourced by the profile, numbered, mainly path entries,
-* `etc/sh/rc.d/*` sourced by interactive shells, bash skips the `zsh*` files,
-* `etc/bash/bashrc`, `etc/zsh/zshrc` interactive configuration of each shell.
+* `recipes/sh/profile`, copied to `~/.profile`, is read by login shells: environment only, it sources `~/.config/sh/profile.d/*`, numbered, mainly `PATH` entries through `add_to_path`.
+* `~/.config/sh/rc.d/*` is sourced by interactive bash and zsh; bash skips the `zsh*` files. A recipe that wires a tool into the shell copies a `profile.sh` into `profile.d` and an `rc.sh` into `rc.d`.
+* mise is split along that line: its shims go on `PATH` in `profile.d`, so services, hooks and GUI applications find `node` or `python`, and `mise activate` runs in `rc.d`.
+* Everything sourced from `profile.d` and `rc.d` must be POSIX and work in dash, bash and zsh. Shell-specific syntax belongs in `recipes/sh/bashrc` or the `zsh` recipe's files.
+* The profile exports the XDG base directories with a `${VAR:-default}` fallback, so an inherited value wins, then the per-tool variables, alphabetically. Directories that tools do not create themselves are created by the `sh` recipe.
 
-Install scripts wire a software into the shell by symlinking `etc/<software>/rc` to `etc/sh/rc.d/<software>.sh`, and `etc/<software>/profile` to `etc/sh/profile.d/<software>.sh` when the software also needs to be reachable outside an interactive shell.
+## sh-setup
 
-Version managers are split along that line: the `profile` half exports the root variable and puts the shims on the path, so hooks, launchd jobs and GUI applications resolve the right `python`, `java` or `node`, while the `rc` half runs `init` for the shell function and completions. `nvm` has no shims of its own, so `etc/nvm/shims` provides wrappers resolving its `default` alias.
-
-Everything under `etc/sh` must be POSIX and work in dash, bash and zsh, as all three source it, and `configure/xdg.sh` sources the profile under `set -eu`. Shell specific syntax belongs in `etc/bash` or `etc/zsh`.
-
-## Script conventions
-
-* `#!/usr/bin/env sh`, then `set -eu`, then `. "$HOME/.$USER-sh/common.sh"`,
-* a `bash` or `zsh` shebang only when the script needs their syntax,
-* branch on the OS with `is_os Darwin` or `is_os Linux && is_installed apt`,
-* call `backup_if_exists` before symlinking over an existing file,
-* install self-contained vendor bundles into `$HOME/.local/opt/<software>` and link their launcher into `$HOME/.local/bin`,
-* end with `exec $SHELL -l` when the shell configuration changed,
-* detect the architecture with `uname -m`, handling both `aarch64` and `arm64`.
-
-## XDG base directories
-
-The profile exports the base directories with a `${VAR:-default}` fallback so that an inherited value is never overridden, then the per software variables, alphabetically. Creating directories belongs in `configure/xdg.sh`, not in the profile, and is only needed for softwares which do not create their own.
-
-macOS GUI applications inherit their environment from launchd rather than from the profile, so these variables only reach softwares started from a terminal.
-
-## Checks
+Rust 2024 in `setup/`, with ratatui and serde_norway. `catalog.rs` builds the tree from `catalog.yaml` and the recipes' `depends`, `selection.rs` holds what is selected and why, `system.rs` reads and writes the files and runs comtrya, `ui.rs` draws the list.
 
 ```sh
-sh -n etc/sh/profile
-dash -eu -c '. ./etc/sh/profile'
-zsh -n etc/zsh/zshrc
+cd setup
+cargo fmt
+cargo clippy --all-targets -- -W clippy::pedantic
+cargo test
 ```
+
+## Tests
+
+`test/linux-container.sh [-m] [-p platform] [image]` builds `sh-setup` for Linux in Docker, applies a selection in a Debian container and checks the result; `-m` first sets up the old layout from the `old-layout` tag to check the migration. `test/macos-vm.sh [base-vm]` does the same in a clone of a Tart macOS VM. Both write logs to `test/logs`. Under QEMU emulation of another architecture, `sh-setup`'s list cannot open the terminal and long git clones can crash, so test each architecture on its own hardware.
 
 ## Commits
 
-Short imperative subject, no prefix. A body only when the reason is not obvious, explaining why rather than what. Never hard-wrap.
+Conventional commit subject only, such as `feat: add a recipe for jq`. Never hard-wrap.
