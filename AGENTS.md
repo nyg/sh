@@ -6,7 +6,8 @@ Personal dotfiles and machine provisioning. `install.sh` downloads this reposito
 
 * One comtrya manifest per recipe in `recipes/<name>/main.yaml`; comtrya names it after its directory, and `uninstall.yaml` next to it becomes `<name>.uninstall`. Every `.yaml` file under `recipes` is read as a manifest, so a config file a recipe copies must not end in `.yaml` (`colima/lima-override`).
 * A recipe appears in `sh-setup` only through `catalog.yaml`. Its `depends` are the recipes `sh-setup` marks with it, and comtrya runs them first.
-* Manifests are `version: 2` unless they build a package list from a variable. Version 2 renders Tera templates value by value, so a list cannot come from a variable and a loop cannot wrap YAML; version 1 renders the whole file first, which `apt` and `brew` need for `list: {{ variables.x | split(pat=" ") | json_encode() | safe }}`. Version 1 has no `title` and no `register`.
+* Nothing in the catalog is `default: true` except the version picked once a `pick: one` recipe is selected. A recipe that takes files over from another gets `from: <recipe>`: `sh-setup` selects it in a saved selection where that recipe is in `applied` and not yet in `known`, the recipes the selection has seen.
+* Manifests are `version: 2` unless they build a package list from a variable. Version 2 renders Tera templates value by value, so a list cannot come from a variable and a loop cannot wrap YAML; version 1 renders the whole file first, which `apt` and `brew` need for `list: {{ variables.x | split(pat=" ") | json_encode() | safe }}`. Version 1 has no `title` and no `register`, and reads `file.copy` sources from the recipe's `files` directory.
 * `where` is Rhai. Reading `registered.x` fails the action at plan time when the action that registers `x` did not run, even behind a false `where` operand, so register unconditionally and branch on the value.
 * `file.copy` writes through symlinks, and `git.clone` skips an existing directory without updating or repairing it.
 * comtrya's own Homebrew bootstrap is broken, so the `brew` recipe installs Homebrew and the recipes that install packages on macOS depend on it. comtrya has no default package provider on Raspberry Pi OS, so `sh-setup` writes `package_provider: apt` wherever `apt-get` exists.
@@ -15,10 +16,10 @@ Personal dotfiles and machine provisioning. `install.sh` downloads this reposito
 
 ## Shell initialization
 
-* `recipes/sh/profile`, copied to `~/.profile`, is read by login shells: environment only, it sources `~/.config/sh/profile.d/*`, numbered, mainly `PATH` entries through `add_to_path`.
-* `~/.config/sh/rc.d/*` is sourced by interactive bash and zsh; bash skips the `zsh*` files. A recipe that wires a tool into the shell copies a `profile.sh` into `profile.d` and an `rc.sh` into `rc.d`.
+* `recipes/sh/profile`, copied to `~/.profile`, is read by login shells: environment only, nothing specific to one shell, it sources `~/.config/sh/profile.d/*`, numbered, mainly `PATH` entries through `add_to_path`. Each shell recipe sources it from its own login file: `~/.bash_profile` for bash, `.zprofile` for zsh.
+* `~/.config/sh/rc.d/*` is sourced by interactive bash and zsh, from the rc files of the `bash` and `zsh` recipes; bash skips the `zsh*` files. A recipe that wires a tool into the shell copies a `profile.sh` into `profile.d` and an `rc.sh` into `rc.d`, the tool's aliases included. Aliases of tools that no recipe installs go in the `aliases` recipe.
 * mise is split along that line: its shims go on `PATH` in `profile.d`, so services, hooks and GUI applications find `node` or `python`, and `mise activate` runs in `rc.d`.
-* Everything sourced from `profile.d` and `rc.d` must be POSIX and work in dash, bash and zsh. Shell-specific syntax belongs in `recipes/sh/bashrc` or the `zsh` recipe's files.
+* Everything sourced from `profile.d` and `rc.d` must be POSIX and work in dash, bash and zsh. Shell-specific syntax belongs in the `bash` or `zsh` recipe's files.
 * The profile exports the XDG base directories with a `${VAR:-default}` fallback, so an inherited value wins, then the per-tool variables, alphabetically. Directories that tools do not create themselves are created by the `sh` recipe.
 
 ## sh-setup

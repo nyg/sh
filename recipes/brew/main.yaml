@@ -11,3 +11,6 @@ actions:
     list: {{ variables.brew_casks | default(value="") | split(pat=" ") | json_encode() | safe }}
     extra_args: [--cask]
     where: 'variables.brew_casks != ""'
+  - action: file.copy
+    from: ./rc.sh
+    to: "{{ user.home_dir }}/.config/sh/rc.d/brew.sh"

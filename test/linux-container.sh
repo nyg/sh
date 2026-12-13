@@ -114,21 +114,29 @@ selected:
 - vim
 - git
 - ssh
+- gpg
 - tools
 - node
 - python
 - scripts
+applied:
+- sh
 EOF
 
 echo "Running steps, logs in $log_dir"
 step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-$comtrya_arch-unknown-linux-gnu && chmod +x \$HOME/.local/bin/comtrya"
 step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
+step "split recipes selected" 'f="$HOME/.config/sh/selection.yaml" && grep -q "^known:" "$f" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- bash" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- aliases"'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
 step "runtimes" 'zsh -lc "node --version && pnpm --version"'
 step "python follows .python-version" 'mkdir -p "$HOME/pv" && echo 3.14 > "$HOME/pv/.python-version" && zsh -lc "mise install -q python@3.14 && cd \"$HOME/pv\" && python3 --version" | grep -q "^Python 3\.14\." && zsh -lc "python3 --version" | grep -qv "^Python 3\.14\."'
 step "login path" 'zsh -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
+step "bash login path" 'bash -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
+step "bash starts quietly" 'test -z "$(TERM=xterm-256color script -qec "bash -lic :" /dev/null | tr -d "\r")"'
+step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/share/gnupg" && sh -lc "echo \$VIMINIT" | grep -q vimrc && test ! -e "$HOME/.config/sh/rc.d/vimenv.sh"'
+step "bash reads rc.d" 'bash -lic "alias l gs && type mise" 2>/dev/null | grep -q "mise is a function" && ! bash -lic "alias hist" 2>/dev/null'
 
 if [ $migrate -eq 1 ]
 then

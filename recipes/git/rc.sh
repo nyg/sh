@@ -1,0 +1,8 @@
+alias gs='git status'
+alias gc='git commit -m'
+alias gp='git push'
+alias gb='git branch -avv'
+alias gr='git remote -v'
+alias gd='git diff'
+alias gds='git diff --staged'
+alias gpp='git pull -p'

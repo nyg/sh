@@ -17,3 +17,6 @@ actions:
   - action: file.copy
     from: ./global-ignore
     to: "{{ user.home_dir }}/.config/git/global-ignore"
+  - action: file.copy
+    from: ./rc.sh
+    to: "{{ user.home_dir }}/.config/sh/rc.d/git.sh"

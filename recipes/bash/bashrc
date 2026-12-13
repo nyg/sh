@@ -61,7 +61,10 @@ if ! shopt -oq posix; then
 fi
 
 # source any file in ~/.config/sh/rc.d/
-for file in $(find "${XDG_CONFIG_HOME:-$HOME/.config}"/sh/rc.d -type f,l ! -name 'zsh*')
+for file in "${XDG_CONFIG_HOME:-$HOME/.config}"/sh/rc.d/*
 do
-    . "$file"
+    case ${file##*/} in
+        zsh*) continue ;;
+    esac
+    [ -r "$file" ] && . "$file"
 done

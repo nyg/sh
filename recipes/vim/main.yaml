@@ -12,5 +12,9 @@ actions:
     from: ./vimrc
     to: "{{ user.home_dir }}/.config/vim/vimrc"
   - action: file.copy
-    from: ./vimenv.sh
-    to: "{{ user.home_dir }}/.config/sh/rc.d/vimenv.sh"
+    from: ./profile.sh
+    to: "{{ user.home_dir }}/.config/sh/profile.d/30-vim.sh"
+  - action: command.run
+    title: Remove ~/.config/sh/rc.d/vimenv.sh, replaced by profile.d/30-vim.sh
+    command: rm
+    args: [-f, "{{ user.home_dir }}/.config/sh/rc.d/vimenv.sh"]

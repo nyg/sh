@@ -17,6 +17,7 @@ pub struct Item {
     pub pick: Pick,
     #[serde(default)]
     pub default: bool,
+    pub from: Option<String>,
     pub os: Option<String>,
     #[serde(default)]
     pub values: Vec<String>,
@@ -48,6 +49,7 @@ pub struct Node {
     pub variable: Option<String>,
     pub pick_one: bool,
     pub default: bool,
+    pub from: Option<String>,
     pub depth: usize,
     pub parent: Option<usize>,
     pub children: Vec<usize>,
@@ -137,6 +139,9 @@ impl Tree {
                 return Err(format!("catalog: {:?} has both a manifest and a value", item.id));
             }
         };
+        if item.from.is_some() && item.manifest.is_none() {
+            return Err(format!("catalog: {:?} has from but no manifest", item.id));
+        }
         let parent_node = parent.map(|p| &self.nodes[p]);
         let id = match (&item.id, &kind, parent_node) {
             (Some(id), _, _) => id.clone(),
@@ -166,6 +171,7 @@ impl Tree {
             variable: item.variable,
             pick_one: item.pick == Pick::One,
             default: item.default,
+            from: item.from,
             depth,
             parent,
             children: Vec::new(),

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+depends:
+  - sh
+actions:
+  - action: package.install
+    list: [bash, bash-completion]
+    where: os.name == "linux"
+  - action: directory.create
+    path: "{{ user.home_dir }}/.local/state/bash"
+  - action: file.copy
+    from: ./bash_profile
+    to: "{{ user.home_dir }}/.bash_profile"
+  - action: file.copy
+    from: ./bashrc
+    to: "{{ user.home_dir }}/.bashrc"
+  - action: file.copy
+    from: ./inputrc
+    to: "{{ user.home_dir }}/.inputrc"

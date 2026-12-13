@@ -9,19 +9,14 @@ is_installed() {
 #
 # OS Specific
 
-if is_os FreeBDS
-then
-    alias l='ls -FlAGh'
-    alias open='xdg-open'
-
-elif is_os Linux
+if is_os Linux
 then
     alias l='LC_COLLATE=C ls -AFl --color=auto --group-directories-first --si'
     alias open='xdg-open'
 
 elif is_os Darwin
 then
-    is_installed gls && ll='LC_COLLATE=C gls -AFl --color=auto --group-directories-first --si'
+    is_installed gls && alias ll='LC_COLLATE=C gls -AFl --color=auto --group-directories-first --si'
     is_installed bat && alias cat='bat'
     [ -d /Applications/Typora.app ] && alias typora='open -a Typora'
 
@@ -34,8 +29,6 @@ then
     else
         alias l='ls -FAGlh'
     fi
-
-    alias brewery='brew update && brew upgrade && brew cleanup'
 fi
 
 
@@ -54,31 +47,9 @@ alias x='exit'
 alias o='open .'
 alias grep='grep --color'
 
-# git
-alias gs='git status'
-alias gc='git commit -m'
-alias gp='git push'
-alias gb='git branch -avv'
-alias gr='git remote -v'
-alias gd='git diff'
-alias gds='git diff --staged'
-alias gpp='git pull -p'
-
 # Vagrant
 alias vl='vagrant box list'
 alias vu='vagrant up'
-
-# Docker
-alias dps='docker ps -a'
-alias dcp='docker container prune -f'
-alias dip='docker inspect --format='\''{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'\'''
-alias dkk='docker kill'
-
-# Docker compose
-alias dcb='docker-compose build'
-alias dcu='docker-compose up'
-alias dcd='docker-compose down'
-alias dcbu='dcb && dcu'
 
 # Maven
 if is_installed mvnd
@@ -93,12 +64,8 @@ alias mbp='mvn buildplan:list -Dbuildplan.showLifecycles'
 alias mep='mvn help:effective-pom -Dverbose'
 alias mpu='mvn versions:display-property-updates | grep -- "->"'
 
-# Carnotzet
-alias mza='mvn zet:start'
-alias mzo='mvn zet:stop zet:clean'
-
 # OpenSSL
-function sha() {
+sha() {
     # usage: sha 256 abcdef
     echo -n $2 | openssl dgst -sha$1
 }
@@ -109,9 +76,6 @@ alias md5='md5sum'
 # Base64
 alias b64='base64 <<< '
 alias d64='base64 -D <<< '
-
-# Metasploit
-alias msf='msfconsole -q'
 
 # sshpass
 SSHPASS_FILE="$HOME/.config/sshpass/password.gpg"
