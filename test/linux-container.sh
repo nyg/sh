@@ -116,6 +116,7 @@ selected:
 - ssh
 - tools
 - node
+- python
 - scripts
 EOF
 
@@ -126,6 +127,7 @@ step "second sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
 step "runtimes" 'zsh -lc "node --version && pnpm --version"'
+step "python follows .python-version" 'mkdir -p "$HOME/pv" && echo 3.14 > "$HOME/pv/.python-version" && zsh -lc "mise install -q python@3.14 && cd \"$HOME/pv\" && python3 --version" | grep -q "^Python 3\.14\." && zsh -lc "python3 --version" | grep -qv "^Python 3\.14\."'
 step "login path" 'zsh -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
 
 if [ $migrate -eq 1 ]
