@@ -56,7 +56,15 @@ struct ComtryaConfig<'a> {
     manifest_paths: Vec<String>,
     default_manifests: &'a [String],
     variables: &'a BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    package_provider: Option<&'static str>,
     disable_update_check: bool,
+}
+
+fn package_provider() -> Option<&'static str> {
+    let apt = env::var_os("PATH")
+        .is_some_and(|paths| env::split_paths(&paths).any(|dir| dir.join("apt-get").is_file()));
+    (cfg!(target_os = "linux") && apt).then_some("apt")
 }
 
 pub fn write_comtrya_config(
@@ -77,6 +85,7 @@ pub fn write_comtrya_config(
         manifest_paths: vec![recipes.display().to_string()],
         default_manifests: manifests,
         variables,
+        package_provider: package_provider(),
         disable_update_check: true,
     };
     let text = serde_norway::to_string(&config).map_err(|e| e.to_string())?;
