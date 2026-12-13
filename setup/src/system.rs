@@ -16,7 +16,8 @@ fn home() -> PathBuf {
 
 fn xdg(variable: &str, fallback: &str) -> PathBuf {
     env::var_os(variable)
-        .filter(|v| !v.is_empty()).map_or_else(|| home().join(fallback), PathBuf::from)
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| home().join(fallback), PathBuf::from)
 }
 
 pub fn default_repo() -> PathBuf {
@@ -99,10 +100,17 @@ fn find_comtrya() -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-pub fn run_comtrya(config: &Path, dry_run: bool) -> Result<ExitStatus, String> {
+pub fn run_comtrya(
+    config: &Path,
+    removing: Option<(&str, &str)>,
+    dry_run: bool,
+) -> Result<ExitStatus, String> {
     let comtrya = find_comtrya().ok_or("comtrya is not installed, run install.sh first")?;
     let mut command = Command::new(&comtrya);
     command.arg("-c").arg(config).arg("apply");
+    if let Some((recipe, uninstall)) = removing {
+        command.args(["-m", uninstall, "-D", &format!("remove={recipe}")]);
+    }
     if dry_run {
         command.arg("--dry-run");
     }

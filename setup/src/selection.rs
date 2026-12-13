@@ -23,6 +23,33 @@ pub struct Saved {
     pub selected: Vec<String>,
     #[serde(default)]
     pub choices: BTreeMap<String, String>,
+    #[serde(default)]
+    pub applied: Vec<String>,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Removal {
+    pub uninstall: Vec<(String, String)>,
+    pub kept: Vec<String>,
+}
+
+impl Removal {
+    pub fn of(tree: &Tree, applied: &[String], selected: &[String]) -> Removal {
+        let mut removal = Removal::default();
+        for node in tree.nodes.iter().rev() {
+            let Kind::Manifest(manifest) = &node.kind else {
+                continue;
+            };
+            if !applied.contains(manifest) || selected.contains(manifest) {
+                continue;
+            }
+            match &node.uninstall {
+                Some(uninstall) => removal.uninstall.push((manifest.clone(), uninstall.clone())),
+                None => removal.kept.insert(0, node.label.clone()),
+            }
+        }
+        removal
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -85,6 +112,7 @@ impl Selection {
                     _ => None,
                 })
                 .collect(),
+            applied: Vec::new(),
         }
     }
 
@@ -322,6 +350,30 @@ mod tests {
         assert_eq!(all, "jq tree wget");
         assert_eq!(none, "");
         assert_eq!(selection.manifests(&tree), Vec::<String>::new());
+    }
+
+    #[test]
+    fn unselected_recipes_are_uninstalled_dependents_first_or_kept_without_an_uninstall_recipe() {
+        // Given
+        let mut tree = tree();
+        for id in ["mise", "node"] {
+            let i = index(&tree, id);
+            tree.nodes[i].uninstall = Some(format!("{id}.uninstall"));
+        }
+        let applied: Vec<String> = ["git", "mise", "node", "gitdeck"].map(String::from).to_vec();
+
+        // When
+        let removal = Removal::of(&tree, &applied, &["git".to_string()]);
+
+        // Then
+        assert_eq!(
+            removal.uninstall,
+            [
+                ("node".into(), "node.uninstall".into()),
+                ("mise".into(), "mise.uninstall".into())
+            ]
+        );
+        assert_eq!(removal.kept, ["gitdeck"]);
     }
 
     #[test]

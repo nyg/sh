@@ -52,6 +52,7 @@ pub struct Node {
     pub parent: Option<usize>,
     pub children: Vec<usize>,
     pub depends: Vec<usize>,
+    pub uninstall: Option<String>,
 }
 
 #[derive(Debug)]
@@ -67,12 +68,21 @@ impl Tree {
         let items: Vec<Item> =
             serde_norway::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let recipes = repo.join("recipes");
-        Tree::build(items, os, |manifest| {
+        let mut tree = Tree::build(items, os, |manifest| {
             let file = manifest_file(&recipes, manifest)
                 .ok_or_else(|| format!("no manifest {manifest} in {}", recipes.display()))?;
             let text = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
             Ok(parse_depends(&text))
-        })
+        })?;
+        for node in &mut tree.nodes {
+            if let Kind::Manifest(manifest) = &node.kind {
+                let uninstall = format!("{manifest}.uninstall");
+                if manifest_file(&recipes, &uninstall).is_some() {
+                    node.uninstall = Some(uninstall);
+                }
+            }
+        }
+        Ok(tree)
     }
 
     pub fn build(
@@ -160,6 +170,7 @@ impl Tree {
             parent,
             children: Vec::new(),
             depends: Vec::new(),
+            uninstall: None,
         });
         if let Some(p) = parent {
             self.nodes[p].children.push(index);

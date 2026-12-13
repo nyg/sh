@@ -12,6 +12,7 @@ This downloads the repository to `~/.local/share/sh`, installs [comtrya](https:/
 
 * `catalog.yaml` the tree shown by `sh-setup`: labels, groups, package lists and version choices,
 * `recipes/<name>/main.yaml` one comtrya manifest per recipe, with its files next to it and the recipes it needs in `depends`,
+* `recipes/<name>/uninstall.yaml` optional, undoes the recipe when it is unselected after being applied. It runs only when `sh-setup` passes `-D remove=<name>`, so it starts with `where: variables.remove == "<name>"`. Unselected recipes without one stay installed,
 * `setup` the source of `sh-setup`, in Rust with ratatui.
 
 ## Bootstrap

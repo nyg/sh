@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use catalog::Tree;
-use selection::Selection;
+use selection::{Removal, Saved, Selection};
 use ui::{App, Outcome};
 
 const USAGE: &str = "\
@@ -51,12 +51,26 @@ fn parse_args() -> Result<Args, String> {
     Ok(args)
 }
 
-fn apply(args: &Args, tree: &Tree, selection: &Selection, dry_run: bool) -> Result<ExitCode, String> {
+fn apply(
+    args: &Args,
+    tree: &Tree,
+    selection: &Selection,
+    applied: &mut Vec<String>,
+    dry_run: bool,
+) -> Result<ExitCode, String> {
     let manifests = selection.manifests(tree);
     if manifests.is_empty() {
         return Err("nothing selected".into());
     }
-    system::save_selection(&system::selection_file(), &selection.to_saved(tree))?;
+    let removal = Removal::of(tree, applied, &manifests);
+    let save = |applied: &[String]| {
+        let saved = Saved {
+            applied: applied.to_vec(),
+            ..selection.to_saved(tree)
+        };
+        system::save_selection(&system::selection_file(), &saved)
+    };
+    save(applied)?;
     let config = system::comtrya_config_file();
     let backup = system::write_comtrya_config(
         &config,
@@ -67,41 +81,62 @@ fn apply(args: &Args, tree: &Tree, selection: &Selection, dry_run: bool) -> Resu
     if let Some(backup) = backup {
         println!("Moved the previous {} to {}", config.display(), backup.display());
     }
-    println!(
-        "Applying {}{}\n",
-        manifests.join(", "),
-        if dry_run { " (dry run)" } else { "" }
-    );
-    let status = system::run_comtrya(&config, dry_run)?;
-    Ok(if status.success() {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    })
+    let dry = if dry_run { " (dry run)" } else { "" };
+
+    for (recipe, uninstall) in &removal.uninstall {
+        println!("Removing {recipe}{dry}\n");
+        if !system::run_comtrya(&config, Some((recipe, uninstall)), dry_run)?.success() {
+            return Ok(ExitCode::FAILURE);
+        }
+        if !dry_run {
+            applied.retain(|a| a != recipe);
+            save(applied)?;
+        }
+    }
+    if !removal.kept.is_empty() {
+        println!(
+            "Left installed, as they have no uninstall recipe: {}",
+            removal.kept.join(", ")
+        );
+    }
+
+    println!("Applying {}{dry}\n", manifests.join(", "));
+    if !system::run_comtrya(&config, None, dry_run)?.success() {
+        return Ok(ExitCode::FAILURE);
+    }
+    if !dry_run {
+        *applied = manifests;
+        save(applied)?;
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn run() -> Result<ExitCode, String> {
     let args = parse_args()?;
     let tree = Tree::load(&args.repo, env::consts::OS)?;
-    let selection = match system::load_selection(&system::selection_file())? {
-        Some(saved) => Selection::from_saved(&tree, &saved),
+    let saved = system::load_selection(&system::selection_file())?;
+    let selection = match &saved {
+        Some(saved) => Selection::from_saved(&tree, saved),
         None => Selection::defaults(&tree),
     };
+    let mut applied = saved.map_or_default(|s| s.applied);
     if args.apply {
-        return apply(&args, &tree, &selection, args.dry_run);
+        return apply(&args, &tree, &selection, &mut applied, args.dry_run);
     }
 
     let config = system::comtrya_config_file().display().to_string();
-    let mut app = App::new(&tree, selection, system::machine(), config);
+    let mut app = App::new(&tree, selection, applied.clone(), system::machine(), config);
     loop {
         let mut terminal = ratatui::try_init().map_err(|e| format!("cannot use the terminal: {e}"))?;
         let outcome = app.run(&mut terminal);
         ratatui::restore();
         match outcome.map_err(|e| e.to_string())? {
             Outcome::Quit => return Ok(ExitCode::SUCCESS),
-            Outcome::Apply { dry_run: false } => return apply(&args, &tree, &app.selection, false),
+            Outcome::Apply { dry_run: false } => {
+                return apply(&args, &tree, &app.selection, &mut applied, false);
+            }
             Outcome::Apply { dry_run: true } => {
-                let _ = apply(&args, &tree, &app.selection, true)?;
+                let _ = apply(&args, &tree, &app.selection, &mut applied, true)?;
                 println!("\nPress enter to go back to the list, or q and enter to quit.");
                 let mut answer = String::new();
                 io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;

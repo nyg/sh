@@ -9,8 +9,8 @@ use ratatui::style::{Color, Modifier, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph, Wrap};
 
-use crate::catalog::Tree;
-use crate::selection::{Mark, Selection};
+use crate::catalog::{Kind, Tree};
+use crate::selection::{Mark, Removal, Selection};
 
 pub enum Outcome {
     Quit,
@@ -20,6 +20,7 @@ pub enum Outcome {
 pub struct App<'a> {
     tree: &'a Tree,
     pub selection: Selection,
+    applied: Vec<String>,
     machine: String,
     config: String,
     expanded: HashSet<usize>,
@@ -29,7 +30,13 @@ pub struct App<'a> {
 }
 
 impl<'a> App<'a> {
-    pub fn new(tree: &'a Tree, selection: Selection, machine: String, config: String) -> App<'a> {
+    pub fn new(
+        tree: &'a Tree,
+        selection: Selection,
+        applied: Vec<String>,
+        machine: String,
+        config: String,
+    ) -> App<'a> {
         let expanded = (0..tree.nodes.len())
             .filter(|&i| {
                 let node = &tree.nodes[i];
@@ -39,6 +46,7 @@ impl<'a> App<'a> {
         App {
             tree,
             selection,
+            applied,
             machine,
             config,
             expanded,
@@ -197,7 +205,18 @@ impl<'a> App<'a> {
                     reason = Some(format!("  needed by {}", self.tree.nodes[by].label));
                     Span::raw("[•]").yellow()
                 }
-                Mark::Off => Span::raw("[ ]"),
+                Mark::Off => {
+                    if let Kind::Manifest(manifest) = &node.kind
+                        && self.applied.contains(manifest)
+                    {
+                        reason = Some(if node.uninstall.is_some() {
+                            "  will be removed".into()
+                        } else {
+                            "  stays installed, no uninstall recipe".into()
+                        });
+                    }
+                    Span::raw("[ ]")
+                }
             });
         } else {
             let members = self.tree.members(i);
@@ -235,6 +254,24 @@ impl<'a> App<'a> {
             Line::from(format!("   {}", manifests.join(", "))),
             Line::from(""),
         ];
+        let removal = Removal::of(self.tree, &self.applied, &manifests);
+        if !removal.uninstall.is_empty() {
+            let names: Vec<&str> = removal
+                .uninstall
+                .iter()
+                .map(|(recipe, _)| recipe.as_str())
+                .collect();
+            lines.push(Line::from(" Recipes to remove first:".bold()));
+            lines.push(Line::from(format!("   {}", names.join(", "))).red());
+            lines.push(Line::from(""));
+        }
+        if !removal.kept.is_empty() {
+            lines.push(Line::from(
+                " Unselected, but left installed as they have no uninstall recipe:".bold(),
+            ));
+            lines.push(Line::from(format!("   {}", removal.kept.join(", "))));
+            lines.push(Line::from(""));
+        }
         let variables: Vec<_> = self
             .selection
             .variables(self.tree)
