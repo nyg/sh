@@ -132,8 +132,8 @@ EOF
 
 echo "Running steps, logs in $log_dir"
 step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-aarch64-apple-darwin && chmod +x \$HOME/.local/bin/comtrya"
-step "sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
-step "second sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
+step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
+step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "brew packages" 'command -v jq tree jmxsh colima docker && test -d "/Applications/Free Ruler.app"'
 step "login shell and runtimes" 'test "$SHELL" = /bin/zsh && node --version && pnpm --version'
 step "gpg and ssh" 'grep -q pinentry-mac "$HOME/.local/share/gnupg/gpg-agent.conf" && ssh -G example.com | grep -q "identitiesonly yes"'

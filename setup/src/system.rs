@@ -134,6 +134,28 @@ pub fn run_comtrya(
         .map_err(|e| format!("{}: {e}", comtrya.display()))
 }
 
+const UPDATE: &str = r#"set -eu
+script=$(mktemp)
+trap 'rm -f "$script"' EXIT
+if command -v curl >/dev/null 2>&1; then
+    curl -fsSL -o "$script" "$1"
+elif command -v wget >/dev/null 2>&1; then
+    wget -q -O "$script" "$1"
+else
+    echo "sh-setup: curl or wget is needed" >&2
+    exit 1
+fi
+SH_INSTALL_ONLY=1 sh "$script""#;
+
+pub fn update() -> Result<ExitStatus, String> {
+    let branch = env::var("SH_BRANCH").unwrap_or_else(|_| "master".into());
+    let url = format!("https://raw.githubusercontent.com/nyg/sh/{branch}/install.sh");
+    Command::new("sh")
+        .args(["-c", UPDATE, "sh", &url])
+        .status()
+        .map_err(|e| format!("sh: {e}"))
+}
+
 pub fn ask_for_sudo() {
     let root = output("id", &["-u"]).is_some_and(|id| id == "0");
     if !root {
