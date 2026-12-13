@@ -15,6 +15,9 @@ actions:
     command: sh
     args: [-c, 'mkdir -p "$HOME/.local/share/gnupg" && chmod 700 "$HOME/.local/share/gnupg"']
   - action: file.copy
+    from: ./profile.sh
+    to: "{{ user.home_dir }}/.config/sh/profile.d/30-gpg.sh"
+  - action: file.copy
     from: ./rc.sh
     to: "{{ user.home_dir }}/.config/sh/rc.d/gpg.sh"
   - action: file.copy

@@ -25,6 +25,8 @@ pub struct Saved {
     pub choices: BTreeMap<String, String>,
     #[serde(default)]
     pub applied: Vec<String>,
+    #[serde(default)]
+    pub known: Vec<String>,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -85,6 +87,15 @@ impl Selection {
             .filter_map(|id| index_of(id))
             .filter(|&i| tree.is_selectable(i))
             .collect();
+        selection
+            .explicit
+            .extend(tree.nodes.iter().enumerate().filter_map(|(i, n)| {
+                let Kind::Manifest(manifest) = &n.kind else {
+                    return None;
+                };
+                let from = n.from.as_ref()?;
+                (saved.applied.contains(from) && !saved.known.contains(manifest)).then_some(i)
+            }));
         for (parent_id, value) in &saved.choices {
             let Some(parent) = index_of(parent_id) else {
                 continue;
@@ -113,6 +124,14 @@ impl Selection {
                 })
                 .collect(),
             applied: Vec::new(),
+            known: tree
+                .nodes
+                .iter()
+                .filter_map(|n| match &n.kind {
+                    Kind::Manifest(m) => Some(m.clone()),
+                    _ => None,
+                })
+                .collect(),
         }
     }
 
@@ -246,6 +265,11 @@ mod tests {
           default: true
 - id: gitdeck
   manifest: gitdeck
+- id: sh
+  manifest: sh
+- id: bash
+  manifest: bash
+  from: sh
 ";
 
     fn tree() -> Tree {
@@ -254,6 +278,7 @@ mod tests {
             Ok(match m {
                 "gitdeck" => vec!["git".into(), "node".into()],
                 "node" | "java" => vec!["mise".into()],
+                "bash" => vec!["sh".into()],
                 _ => Vec::new(),
             })
         })
@@ -391,5 +416,58 @@ mod tests {
         // Then
         assert_eq!(restored.manifests(&tree), selection.manifests(&tree));
         assert_eq!(restored.variables(&tree), selection.variables(&tree));
+    }
+
+    fn older_selection(applied: &[&str]) -> Saved {
+        Saved {
+            selected: vec!["git".into()],
+            applied: applied.iter().map(ToString::to_string).collect(),
+            ..Saved::default()
+        }
+    }
+
+    #[test]
+    fn a_recipe_split_from_an_applied_one_comes_on_in_an_older_selection() {
+        // Given
+        let tree = tree();
+        let older = older_selection(&["git", "sh"]);
+
+        // When
+        let selection = Selection::from_saved(&tree, &older);
+
+        // Then
+        assert_eq!(selection.manifests(&tree), ["git", "sh", "bash"]);
+    }
+
+    #[test]
+    fn a_split_recipe_unselected_once_stays_off() {
+        // Given
+        let tree = tree();
+        let older = older_selection(&["git", "sh"]);
+        let mut selection = Selection::from_saved(&tree, &older);
+        selection.toggle(&tree, index(&tree, "bash"));
+
+        // When
+        let saved = Saved {
+            applied: older.applied.clone(),
+            ..selection.to_saved(&tree)
+        };
+        let restored = Selection::from_saved(&tree, &saved);
+
+        // Then
+        assert_eq!(restored.manifests(&tree), ["git"]);
+    }
+
+    #[test]
+    fn a_recipe_split_from_one_never_applied_stays_off() {
+        // Given
+        let tree = tree();
+        let older = older_selection(&["git"]);
+
+        // When
+        let selection = Selection::from_saved(&tree, &older);
+
+        // Then
+        assert_eq!(selection.manifests(&tree), ["git"]);
     }
 }

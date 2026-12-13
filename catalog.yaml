@@ -1,26 +1,31 @@
 - id: sh
   label: Shell profile
-  note: XDG directories, PATH, aliases
+  note: XDG directories, PATH, environment
   manifest: sh
 - id: editors
   label: Shell and editor
   children:
+    - id: bash
+      note: history, prompt, completion, readline
+      manifest: bash
+      from: sh
     - id: zsh
       note: powerlevel10k prompt, login shell
       manifest: zsh
-      default: true
+    - id: aliases
+      label: Shell aliases
+      note: l, .., grep, diff, maven…
+      manifest: aliases
+      from: sh
     - id: vim
       manifest: vim
-      default: true
 - id: git
-  note: config, global ignore, gh credential helper
+  note: config, global ignore, gh credential helper, aliases
   manifest: git
-  default: true
 - id: ssh
   label: SSH client
   note: config.d includes, 1Password agent on macOS
   manifest: ssh
-  default: true
 - id: gpg
   label: GnuPG
   note: home in ~/.local/share/gnupg, pinentry-mac on macOS
@@ -30,7 +35,6 @@
   note: curl htop jq tree unzip
   manifest: tools
   os: linux
-  default: true
 - id: apt
   label: More apt packages
   manifest: apt
@@ -51,7 +55,6 @@
   label: Homebrew
   manifest: brew
   os: macos
-  default: true
   children:
     - id: brew-formulae
       label: Formulae
@@ -168,7 +171,7 @@
         - sikarugir-app/sikarugir/sikarugir
 - id: colima
   label: Colima and Docker
-  note: docker, buildx, compose, ports forwarded to localhost
+  note: docker, buildx, compose, aliases, ports forwarded to localhost
   manifest: colima
   os: macos
 - id: fonts

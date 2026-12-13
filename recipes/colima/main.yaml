@@ -9,3 +9,6 @@ actions:
   - action: file.copy
     from: ./lima-override
     to: "{{ user.home_dir }}/.config/colima/_lima/_config/override.yaml"
+  - action: file.copy
+    from: ./rc.sh
+    to: "{{ user.home_dir }}/.config/sh/rc.d/docker.sh"

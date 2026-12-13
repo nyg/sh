@@ -116,7 +116,9 @@ COPYFILE_DISABLE=1 tar -C "$repo_dir" --no-xattrs -cf - catalog.yaml recipes \
 vm_ssh 'cat > "$HOME/.local/bin/sh-setup" && chmod +x "$HOME/.local/bin/sh-setup"' < "$repo_dir/setup/target/release/sh-setup"
 vm_ssh 'mkdir -p "$HOME/.config/sh" && cat > "$HOME/.config/sh/selection.yaml"' <<'EOF'
 selected:
+- bash
 - zsh
+- aliases
 - vim
 - git
 - ssh
@@ -136,8 +138,9 @@ step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "brew packages" 'command -v jq tree jmxsh colima docker && test -d "/Applications/Free Ruler.app"'
 step "login shell and runtimes" 'test "$SHELL" = /bin/zsh && node --version && pnpm --version'
-step "gpg and ssh" 'grep -q pinentry-mac "$HOME/.local/share/gnupg/gpg-agent.conf" && ssh -G example.com | grep -q "identitiesonly yes"'
+step "gpg and ssh" 'test "$GNUPGHOME" = "$HOME/.local/share/gnupg" && grep -q pinentry-mac "$HOME/.local/share/gnupg/gpg-agent.conf" && ssh -G example.com | grep -q "identitiesonly yes"'
 step "fonts" 'ls "$HOME/Library/Fonts/MesloLGS NF Regular.ttf"'
+step "bash reads rc.d" 'bash -lic "alias l gs dps brewery" 2>/dev/null && ! bash -lic "alias hist" 2>/dev/null'
 
 echo
 echo "$passed passed, $failed failed, logs in $log_dir"

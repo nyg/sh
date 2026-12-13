@@ -8,11 +8,13 @@ My dotfiles and the tools of my machines, as [comtrya](https://comtrya.dev) reci
 curl -fsSL https://raw.githubusercontent.com/nyg/sh/master/install.sh | sh
 ```
 
-This downloads the repository to `~/.local/share/sh`, installs comtrya and `sh-setup` to `~/.local/bin`, then opens `sh-setup`: a list of the recipes in `catalog.yaml`, where space selects a recipe and also marks the recipes it depends on. Enter shows what will be applied, then applies it with comtrya, or shows a dry run first. Packages and the login shell need sudo, which asks for the password once.
+This downloads the repository to `~/.local/share/sh`, installs comtrya and `sh-setup` to `~/.local/bin`, then opens `sh-setup`: a list of the recipes in `catalog.yaml`, none selected at first, where space selects a recipe and also marks the recipes it depends on. Enter shows what will be applied, then applies it with comtrya, or shows a dry run first. Packages and the login shell need sudo, which asks for the password once.
 
 `sh-setup` saves the selection to `~/.config/sh/selection.yaml` and the comtrya configuration to `~/.config/Comtrya.yaml` (`~/Library/Application Support/Comtrya.yaml` on macOS). Later, `sh-setup update` downloads the latest recipes, comtrya and `sh-setup`, then `sh-setup apply` applies the saved selection without the list, and `sh-setup` alone opens the list to change it. `sh-setup apply --dry-run` shows what would change. A recipe unselected after being applied is undone when it has an uninstall recipe, and stays installed otherwise.
 
 On a machine set up with the old layout, a clone in `~/.$USER-sh` with links into it, the first run replaces those links with copies and leaves the clone alone, so it can be deleted afterwards. The old scripts are at the `old-layout` tag.
+
+A recipe that takes over files from another, like `bash` and `aliases` from the shell profile, is selected in a saved selection where that recipe was applied, so the files stay up to date. This happens once: unselected afterwards, it stays off.
 
 ## Layout
 
