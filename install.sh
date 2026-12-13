@@ -48,6 +48,10 @@ main() {
         install -m 755 "$tmp/sh-setup" "$bin_dir/sh-setup"
     fi
 
+    if [ "${SH_INSTALL_ONLY:-}" = 1 ]; then
+        return
+    fi
+
     if (exec </dev/tty) 2>/dev/null; then
         "$bin_dir/sh-setup" --repo "$repo_dir" "$@" </dev/tty
     else

@@ -122,8 +122,8 @@ EOF
 
 echo "Running steps, logs in $log_dir"
 step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-$comtrya_arch-unknown-linux-gnu && chmod +x \$HOME/.local/bin/comtrya"
-step "sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
-step "second sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
+step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
+step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
 step "runtimes" 'zsh -lc "node --version && pnpm --version"'
@@ -136,6 +136,9 @@ then
     step "old checkout untouched" 'cd "$HOME/.user-sh" && test -L backup/link && { git status --porcelain && git diff; } | diff "$HOME/old-checkout.before" -'
     step "npm token kept" 'grep -q _authToken=npm_fake "$HOME/.config/npm/npmrc" && grep -qx save-exact=true "$HOME/.config/npm/npmrc"'
 fi
+
+branch=$(git -C "$repo_dir" rev-parse --abbrev-ref HEAD)
+step "sh-setup update" "SH_BRANCH=$branch \$HOME/.local/bin/sh-setup update && test -f \$HOME/.local/share/sh/install.sh && \$HOME/.local/bin/sh-setup --help >/dev/null"
 
 echo
 echo "$passed passed, $failed failed, logs in $log_dir"

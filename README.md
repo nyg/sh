@@ -10,13 +10,13 @@ curl -fsSL https://raw.githubusercontent.com/nyg/sh/master/install.sh | sh
 
 This downloads the repository to `~/.local/share/sh`, installs comtrya and `sh-setup` to `~/.local/bin`, then opens `sh-setup`: a list of the recipes in `catalog.yaml`, where space selects a recipe and also marks the recipes it depends on. Enter shows what will be applied, then applies it with comtrya, or shows a dry run first. Packages and the login shell need sudo, which asks for the password once.
 
-`sh-setup` saves the selection to `~/.config/sh/selection.yaml` and the comtrya configuration to `~/.config/Comtrya.yaml` (`~/Library/Application Support/Comtrya.yaml` on macOS). Run the same command again to get the latest recipes and change the selection, or `sh-setup --apply` to apply the saved selection without the list. A recipe unselected after being applied is undone when it has an uninstall recipe, and stays installed otherwise.
+`sh-setup` saves the selection to `~/.config/sh/selection.yaml` and the comtrya configuration to `~/.config/Comtrya.yaml` (`~/Library/Application Support/Comtrya.yaml` on macOS). Later, `sh-setup update` downloads the latest recipes, comtrya and `sh-setup`, then `sh-setup apply` applies the saved selection without the list, and `sh-setup` alone opens the list to change it. `sh-setup apply --dry-run` shows what would change. A recipe unselected after being applied is undone when it has an uninstall recipe, and stays installed otherwise.
 
 On a machine set up with the old layout, a clone in `~/.$USER-sh` with links into it, the first run replaces those links with copies and leaves the clone alone, so it can be deleted afterwards. The old scripts are at the `old-layout` tag.
 
 ## Layout
 
-* `install.sh` the one-liner above. `SH_BRANCH`, `SH_SETUP_VERSION` (a release tag) and `SH_SETUP_BIN` (a local binary) override what it installs.
+* `install.sh` the one-liner above, which `sh-setup update` also runs with `SH_INSTALL_ONLY=1`. `SH_BRANCH`, `SH_SETUP_VERSION` (a release tag) and `SH_SETUP_BIN` (a local binary) override what it installs.
 * `catalog.yaml` the tree shown by `sh-setup`: labels, groups, package lists and version choices.
 * `recipes/<name>/main.yaml` one comtrya manifest per recipe, with its files next to it and the recipes it needs in `depends`.
 * `recipes/<name>/uninstall.yaml` optional, undoes the recipe. It runs only when `sh-setup` passes `-D remove=<name>`, so it starts with `where: variables.remove == "<name>"`.
