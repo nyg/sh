@@ -11,7 +11,7 @@ actions:
   - action: command.run
     title: Build gitdeck
     command: sh
-    args: [-c, 'pnpm install --frozen-lockfile && pnpm run build']
+    args: [-c, '{ pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile; } && pnpm run build && git checkout -- pnpm-lock.yaml']
     dir: "{{ user.home_dir }}/.local/opt/gitdeck"
     env:
       PATH: "{{ user.home_dir }}/.local/share/mise/shims:{{ user.home_dir }}/.local/bin:/usr/bin:/bin"
