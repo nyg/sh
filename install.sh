@@ -3,7 +3,7 @@ set -eu
 
 main() {
     branch=${SH_BRANCH:-comtrya-prototype}
-    setup_version=${SH_SETUP_VERSION:-sh-setup-v0.1.0}
+    setup_version=${SH_SETUP_VERSION:-sh-setup-v0.2.0}
     comtrya_version=${COMTRYA_VERSION:-v0.13.0}
     repo_dir=${XDG_DATA_HOME:-$HOME/.local/share}/sh
     bin_dir=$HOME/.local/bin
