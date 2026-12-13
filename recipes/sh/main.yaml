@@ -7,7 +7,8 @@ actions:
     args:
       - -c
       - |
-        find "$HOME" -maxdepth 4 -type l -lname "$HOME/.$(id -un)-sh/*" 2>/dev/null | while IFS= read -r link; do
+        old="$HOME/.$(id -un)-sh"
+        find "$HOME" -maxdepth 4 -path "$old" -prune -o -type l -lname "$old/*" -print 2>/dev/null | while IFS= read -r link; do
           target=$(readlink "$link")
           rm "$link"
           [ -e "$target" ] && cp -R "$target" "$link"

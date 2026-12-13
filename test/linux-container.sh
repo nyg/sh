@@ -100,6 +100,7 @@ then
         && echo "//registry.npmjs.org/:_authToken=npm_fake" >> etc/npm/npmrc \
         && mkdir -p "$HOME/.config/npm" \
         && ln -s "$HOME/.user-sh/etc/npm/npmrc" "$HOME/.config/npm/npmrc" \
+        && ln -s "$HOME/.user-sh/etc/git/config" "$HOME/.user-sh/backup/link" \
         && { git status --porcelain && git diff; } > "$HOME/old-checkout.before"'
 fi
 
@@ -128,8 +129,8 @@ step "runtimes" 'zsh -lc "node --version && pnpm --version"'
 
 if [ $migrate -eq 1 ]
 then
-    step "no links into old checkout" 'test -z "$(find "$HOME" -maxdepth 4 -type l -lname "$HOME/.user-sh/*")"'
-    step "old checkout untouched" 'cd "$HOME/.user-sh" && { git status --porcelain && git diff; } | diff "$HOME/old-checkout.before" -'
+    step "no links into old checkout" 'test -z "$(find "$HOME" -maxdepth 4 -path "$HOME/.user-sh" -prune -o -type l -lname "$HOME/.user-sh/*" -print)"'
+    step "old checkout untouched" 'cd "$HOME/.user-sh" && test -L backup/link && { git status --porcelain && git diff; } | diff "$HOME/old-checkout.before" -'
     step "npm token kept" 'grep -q _authToken=npm_fake "$HOME/.config/npm/npmrc" && grep -qx save-exact=true "$HOME/.config/npm/npmrc"'
 fi
 
