@@ -1,0 +1,215 @@
+- id: sh
+  label: Shell profile
+  note: XDG directories, PATH, aliases
+  manifest: sh
+- id: editors
+  label: Shell and editor
+  children:
+    - id: zsh
+      note: powerlevel10k prompt, login shell
+      manifest: zsh
+      default: true
+    - id: vim
+      manifest: vim
+      default: true
+- id: git
+  note: config, global ignore, gh credential helper
+  manifest: git
+  default: true
+- id: ssh
+  label: SSH client
+  note: config.d includes, 1Password agent on macOS
+  manifest: ssh
+  default: true
+- id: gpg
+  label: GnuPG
+  note: home in ~/.local/share/gnupg, pinentry-mac on macOS
+  manifest: gpg
+- id: tools
+  label: CLI tools
+  note: curl htop jq tree unzip
+  manifest: tools
+  os: linux
+  default: true
+- id: apt
+  label: More apt packages
+  manifest: apt
+  os: linux
+  variable: apt_packages
+  values:
+    - asciinema
+    - dconf-editor
+    - flameshot
+    - gnome-tweaks
+    - gparted
+    - meld
+    - samba
+    - sshpass
+    - terminator
+    - vlc
+- id: brew
+  label: Homebrew
+  manifest: brew
+  os: macos
+  default: true
+  children:
+    - id: brew-formulae
+      label: Formulae
+      variable: brew_formulae
+      values:
+        - actionlint
+        - asciinema
+        - bat
+        - bison
+        - chromaprint
+        - cloc
+        - cmake
+        - coreutils
+        - dash-mpd-cli
+        - duf
+        - espeak-ng
+        - exiftool
+        - eza
+        - ffmpeg
+        - flex
+        - gh
+        - git-cliff
+        - glow
+        - gnu-sed
+        - htop
+        - hugo
+        - imagemagick
+        - jdtls
+        - jless
+        - jq
+        - libimobiledevice
+        - libirecovery
+        - librsvg
+        - lld
+        - llvm
+        - mas
+        - mingw-w64
+        - mkcert
+        - mole
+        - nmap
+        - nss
+        - opencode
+        - pipx
+        - pkgconf
+        - podman
+        - poppler
+        - pyright
+        - python-tk@3.14
+        - qemu
+        - rust
+        - rustup
+        - sevenzip
+        - shellcheck
+        - smartmontools
+        - tcl-tk
+        - tree
+        - unzip
+        - uv
+        - wget
+        - xdg-ninja
+        - yt-dlp
+        - blacktop/tap/ipsw
+        - nyg/tap/jmxsh
+        - openai/tools/softnet
+        - openai/tools/tart
+        - oven-sh/bun/bun
+    - id: brew-casks
+      label: Casks
+      variable: brew_casks
+      values:
+        - alt-tab
+        - brave-browser
+        - bruno
+        - claude
+        - claude-code
+        - db-browser-for-sqlite
+        - discord
+        - firefox
+        - free-ruler
+        - ghostty
+        - google-chrome
+        - handy
+        - iina
+        - imageoptim
+        - imazing-converter
+        - jetbrains-toolbox
+        - linearmouse
+        - markedit
+        - onyx
+        - postman
+        - puremac
+        - rectangle
+        - sequel-ace
+        - signal
+        - spotify
+        - taskexplorer
+        - telegram
+        - temurin
+        - the-unarchiver
+        - transmission
+        - typora
+        - vagrant
+        - visualvm
+        - vlc
+        - vmware-fusion
+        - vscodium
+        - whatsapp
+        - xquartz
+        - zed
+        - gfazioli/tap/octoscope
+        - nyg/tap/crypto-tools
+        - nyg/tap/qoqa-compta
+        - nyg/tap/wiktionary-to-kindle
+        - sikarugir-app/sikarugir/sikarugir
+- id: colima
+  label: Colima and Docker
+  note: docker, buildx, compose, ports forwarded to localhost
+  manifest: colima
+  os: macos
+- id: fonts
+  label: MesloLGS NF fonts
+  note: for the powerlevel10k prompt
+  manifest: fonts
+- id: mise
+  note: runtime version manager
+  manifest: mise
+  children:
+    - id: node
+      label: Node.js
+      note: lts, with pnpm
+      manifest: node
+      children:
+        - id: typescript
+          label: TypeScript language servers
+          note: vtsls, typescript-language-server
+          manifest: typescript
+    - id: python
+      label: Python 3
+      manifest: python
+    - id: java
+      label: Java
+      note: Temurin
+      manifest: java
+      variable: java_version
+      pick: one
+      children:
+        - value: temurin-21
+          label: 21 LTS
+        - value: temurin-25
+          label: 25 LTS
+          default: true
+        - value: temurin-27
+          label: "27"
+- id: scripts
+  label: Scripts
+  note: apt-update, h2shell, y2s… in ~/.local/bin
+  manifest: scripts
+- id: gitdeck
+  note: web dashboard of git repositories, systemd user service
+  manifest: gitdeck
+  os: linux

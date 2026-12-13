@@ -1,0 +1,4 @@
+.java-version
+.python-version
+.claude/worktrees
+**/.claude/settings.local.json

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.remove == "zsh"
+actions:
+  - action: command.run
+    command: sh
+    args: [-c, 'getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7']
+    register: login_shell
+  - action: command.run
+    title: Make bash the login shell
+    command: chsh
+    args: [-s, /bin/bash, "{{ user.username }}"]
+    privileged: true
+    where: os.name == "linux" && registered.login_shell.stdout.ends_with("/zsh")
+  - action: package.install
+    name: zsh
+    state: absent
+    where: os.name == "linux"
+  - action: command.run
+    title: Remove the zsh configuration and powerlevel10k
+    command: sh
+    args: [-c, 'rm -rf "$HOME/.zshenv" "$HOME/.config/zsh" "$HOME/.config/sh/rc.d/zsh-aliases.sh" "$HOME/.local/share/zsh/powerlevel10k"']

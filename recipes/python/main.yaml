@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+depends:
+  - mise
+actions:
+  - action: command.run
+    title: mise use --global python@3
+    command: mise
+    args: [use, --global, python@3]
+    env:
+      PATH: "{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+  - action: command.run
+    title: Let mise read .python-version files, as pyenv and uv do
+    command: mise
+    args: [settings, set, idiomatic_version_file_enable_tools, python]
+    env:
+      PATH: "{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"

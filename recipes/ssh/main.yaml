@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+depends:
+  - sh
+actions:
+  - action: command.run
+    title: Create ~/.ssh and ~/.ssh/config.d
+    command: sh
+    args: [-c, 'mkdir -p "$HOME/.ssh/config.d" && chmod 700 "$HOME/.ssh"']
+  - action: command.run
+    command: sh
+    args: [-c, 'test -d "$HOME/Library/Group Containers/2BUA8C4S2C.com.1password" && echo yes || true']
+    register: onepassword
+  - action: file.copy
+    from: ./config-1password
+    to: "{{ user.home_dir }}/.ssh/config"
+    chmod: 600
+    where: registered.onepassword.stdout == "yes"
+  - action: file.copy
+    from: ./config
+    to: "{{ user.home_dir }}/.ssh/config"
+    chmod: 600
+    where: registered.onepassword.stdout != "yes"

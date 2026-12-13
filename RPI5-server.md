@@ -27,15 +27,8 @@ Documentation: [Waveshare PCIe_TO_M.2_Board_(D)][1]
 ### Post-install
 
 ```sh
-# Bootstrap
-sh <(curl -s https://raw.githubusercontent.com/nyg/sh/master/bootstrap.sh)
-
-./configure/xdg.sh
-./configure/bash.sh
-./configure/git.sh
-
-sudo apt install -y vim tree jq
-./configure/vim.sh
+# Dotfiles and tools: select the recipes in the list, e.g. zsh, vim, git, ssh, tools, mise
+curl -fsSL https://raw.githubusercontent.com/nyg/sh/master/install.sh | sh
 
 # disable mDNS
 sudo systemctl status avahi-daemon

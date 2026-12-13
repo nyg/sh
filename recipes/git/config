@@ -1,0 +1,43 @@
+[advice]
+    detachedHead = false
+
+[alias]
+    co = checkout
+    b = branch
+    r = remote
+    s = status
+    w = worktree
+
+[core]
+    precomposeUnicode = false
+    editor = vim
+    excludesFile = ~/.config/git/global-ignore
+
+[diff]
+    guiTool = opendiff
+
+[diffTool]
+    prompt = false
+
+[init]
+    defaultBranch = master
+
+[pager]
+    branch = false
+
+[pull]
+    rebase = false
+
+[user]
+    name = {{ variables.git_name | default(value="nyg") }}
+    email = {{ variables.git_email | default(value="nyg@users.noreply.github.com") }}
+{%- if registered.gh.stdout %}
+
+[credential "https://github.com"]
+    helper =
+    helper = !{{ registered.gh.stdout }} auth git-credential
+
+[credential "https://gist.github.com"]
+    helper =
+    helper = !{{ registered.gh.stdout }} auth git-credential
+{%- endif %}

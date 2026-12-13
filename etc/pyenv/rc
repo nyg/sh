@@ -1,6 +1,0 @@
-if typeset -f zsh-defer > /dev/null
-then
-    zsh-defer -c 'eval "$(pyenv init - --no-push-path)"'
-else
-    eval "$(pyenv init - --no-push-path)"
-fi

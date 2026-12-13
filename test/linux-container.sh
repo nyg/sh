@@ -1,0 +1,142 @@
+#!/usr/bin/env sh
+
+set -eu
+
+usage()
+{
+    echo "Usage: $0 [-m] [-p platform] [-k] [image]" >&2
+    exit 1
+}
+
+migrate=0
+platform=linux/arm64
+keep=0
+
+while getopts mp:k opt
+do
+    case $opt in
+        m) migrate=1 ;;
+        p) platform=$OPTARG ;;
+        k) keep=1 ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -le 1 ] || usage
+
+image=${1:-debian:13}
+arch=${platform#linux/}
+repo_dir=$(cd "$(dirname "$0")/.." && pwd)
+container=sh-test-$(date +%Y%m%d-%H%M%S)
+log_dir="$repo_dir/test/logs/$container"
+comtrya_version=$(sed -n 's/.*COMTRYA_VERSION:-\(v[0-9.]*\)}.*/\1/p' "$repo_dir/install.sh")
+passed=0
+failed=0
+
+case $arch in
+    arm64) comtrya_arch=aarch64 ;;
+    amd64) comtrya_arch=x86_64 ;;
+    *) usage ;;
+esac
+
+mkdir -p "$log_dir"
+
+cleanup()
+{
+    if [ $keep -eq 1 ]
+    then
+        echo "Container $container kept running: docker exec -it -u user $container bash -l"
+        echo "Remove it with: docker rm -f $container"
+    else
+        docker rm -f "$container" > /dev/null 2>&1 || true
+    fi
+}
+
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+step()
+{
+    name=$1
+    command=$2
+    log="$log_dir/$(printf '%02d' $((passed + failed + 1)))-$(echo "$name" | tr ' /' '--').log"
+    start=$(date +%s)
+    printf '%-28s ' "$name"
+    if docker exec -u user -e USER=user -e SHELL=/bin/bash -w /home/user "$container" bash -lc "$command" < /dev/null > "$log" 2>&1
+    then
+        passed=$((passed + 1))
+        echo "ok ($(($(date +%s) - start))s)"
+    else
+        failed=$((failed + 1))
+        echo "FAILED ($(($(date +%s) - start))s), see $log"
+        tail -n 5 "$log" | sed 's/^/    /'
+    fi
+}
+
+echo "Building sh-setup for $platform…"
+mkdir -p "$repo_dir/setup/target/linux-$arch"
+docker run --rm --platform "$platform" \
+    -v "$repo_dir/setup:/src:ro" \
+    -v "$repo_dir/setup/target/linux-$arch:/target" \
+    -v "sh-setup-cargo-$arch:/usr/local/cargo/registry" \
+    -e CARGO_TARGET_DIR=/target -w /src \
+    rust:alpine sh -c 'apk add -q musl-dev && cargo build --release --locked --quiet' > "$log_dir/build.log" 2>&1
+
+echo "Starting $image as ${container}…"
+docker run -d --name "$container" --platform "$platform" "$image" sleep infinity > /dev/null
+docker exec "$container" sh -c 'apt-get update -qq \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates curl git sudo > /dev/null \
+    && useradd -m -s /bin/bash user \
+    && echo "user ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/user' > "$log_dir/setup.log" 2>&1
+
+if [ $migrate -eq 1 ]
+then
+    step "old layout" 'git clone -q --depth 1 --branch old-layout https://github.com/nyg/sh.git "$HOME/.user-sh" \
+        && cd "$HOME/.user-sh" \
+        && ./configure/xdg.sh \
+        && ./configure/bash.sh \
+        && printf "Old Name\nold@example.com\n" | bash -lc ./configure/git.sh \
+        && bash -lc ./configure/vim.sh \
+        && echo "//registry.npmjs.org/:_authToken=npm_fake" >> etc/npm/npmrc \
+        && mkdir -p "$HOME/.config/npm" \
+        && ln -s "$HOME/.user-sh/etc/npm/npmrc" "$HOME/.config/npm/npmrc" \
+        && ln -s "$HOME/.user-sh/etc/git/config" "$HOME/.user-sh/backup/link" \
+        && { git status --porcelain && git diff; } > "$HOME/old-checkout.before"'
+fi
+
+COPYFILE_DISABLE=1 tar -C "$repo_dir" --no-xattrs -cf - catalog.yaml recipes \
+    | docker exec -i -u user "$container" sh -c 'mkdir -p "$HOME/.local/share/sh" "$HOME/.local/bin" && tar -C "$HOME/.local/share/sh" -xf -'
+docker cp "$repo_dir/setup/target/linux-$arch/release/sh-setup" "$container:/home/user/.local/bin/sh-setup"
+docker exec "$container" chown -R user /home/user/.local
+docker exec -i -u user "$container" sh -c 'mkdir -p "$HOME/.config/sh" && cat > "$HOME/.config/sh/selection.yaml"' <<'EOF'
+selected:
+- zsh
+- vim
+- git
+- ssh
+- tools
+- node
+- python
+- scripts
+EOF
+
+echo "Running steps, logs in $log_dir"
+step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-$comtrya_arch-unknown-linux-gnu && chmod +x \$HOME/.local/bin/comtrya"
+step "sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
+step "second sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
+step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
+step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
+step "runtimes" 'zsh -lc "node --version && pnpm --version"'
+step "python follows .python-version" 'mkdir -p "$HOME/pv" && echo 3.14 > "$HOME/pv/.python-version" && zsh -lc "mise install -q python@3.14 && cd \"$HOME/pv\" && python3 --version" | grep -q "^Python 3\.14\." && zsh -lc "python3 --version" | grep -qv "^Python 3\.14\."'
+step "login path" 'zsh -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
+
+if [ $migrate -eq 1 ]
+then
+    step "no links into old checkout" 'test -z "$(find "$HOME" -maxdepth 4 -path "$HOME/.user-sh" -prune -o -type l -lname "$HOME/.user-sh/*" -print)"'
+    step "old checkout untouched" 'cd "$HOME/.user-sh" && test -L backup/link && { git status --porcelain && git diff; } | diff "$HOME/old-checkout.before" -'
+    step "npm token kept" 'grep -q _authToken=npm_fake "$HOME/.config/npm/npmrc" && grep -qx save-exact=true "$HOME/.config/npm/npmrc"'
+fi
+
+echo
+echo "$passed passed, $failed failed, logs in $log_dir"
+[ $failed -eq 0 ]
