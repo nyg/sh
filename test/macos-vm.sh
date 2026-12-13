@@ -4,21 +4,15 @@ set -eu
 
 usage()
 {
-    echo "Usage: $0 [-f brew-formulae.txt] [-c brew-casks.txt] [-s disk-size-gb] [-k] [base-vm]" >&2
+    echo "Usage: $0 [-k] [base-vm]" >&2
     exit 1
 }
 
-formulae=
-casks=
-disk_size=100
 keep=0
 
-while getopts f:c:s:k opt
+while getopts k opt
 do
     case $opt in
-        f) formulae=$(realpath "$OPTARG") ;;
-        c) casks=$(realpath "$OPTARG") ;;
-        s) disk_size=$OPTARG ;;
         k) keep=1 ;;
         *) usage ;;
     esac
@@ -31,6 +25,7 @@ repo_dir=$(cd "$(dirname "$0")/.." && pwd)
 vm=sh-test-$(date +%Y%m%d-%H%M%S)
 log_dir="$repo_dir/test/logs/$vm"
 work_dir=$(mktemp -d /tmp/sh-test.XXXXXX)
+comtrya_version=$(sed -n 's/.*COMTRYA_VERSION:-\(v[0-9.]*\)}.*/\1/p' "$repo_dir/install.sh")
 ip=
 passed=0
 failed=0
@@ -79,12 +74,10 @@ step()
 {
     name=$1
     command=$2
-    input=${3:-/dev/null}
     log="$log_dir/$(printf '%02d' $((passed + failed + 1)))-$(echo "$name" | tr ' /' '--').log"
     start=$(date +%s)
-
-    printf '%-24s ' "$name"
-    if vm_ssh "$command" < "$input" > "$log" 2>&1
+    printf '%-28s ' "$name"
+    if vm_ssh "zsh -lc '$command'" < /dev/null > "$log" 2>&1
     then
         passed=$((passed + 1))
         echo "ok ($(($(date +%s) - start))s)"
@@ -95,20 +88,15 @@ step()
     fi
 }
 
-# Each step runs in a new login zsh, so it sees what previous steps added to the profile.
-in_login_shell()
-{
-    echo "cd \"\$HOME/.\$USER-sh\" 2>/dev/null; NONINTERACTIVE=1 zsh -lc '$1'"
-}
+echo Building sh-setup…
+(cd "$repo_dir/setup" && cargo build --release --quiet)
 
 echo "Cloning $base into ${vm}…"
 tart clone "$base" "$vm"
-tart set "$vm" --disk-size "$disk_size"
-
+tart set "$vm" --disk-size 100
 echo Booting…
 tart run --no-graphics "$vm" > "$log_dir/tart-run.log" 2>&1 &
 ip=$(tart ip --wait 180 "$vm")
-
 echo "Waiting for SSH on ${ip}…"
 tries=0
 until vm_ssh true < /dev/null 2>/dev/null
@@ -122,43 +110,34 @@ do
     sleep 2
 done
 
-echo Copying checkout to the VM…
-tar -C "$repo_dir" --exclude .git --exclude softwares --exclude test/logs --exclude .DS_Store -cf - . \
-    | vm_ssh 'rm -rf /tmp/sh && mkdir /tmp/sh && tar -C /tmp/sh -xf -'
-[ -n "$formulae" ] && vm_ssh 'cat > /tmp/brew-formulae.txt' < "$formulae"
-[ -n "$casks" ] && vm_ssh 'cat > /tmp/brew-casks.txt' < "$casks"
-printf 'Test User\ntest@example.com\n' > "$work_dir/git-answers"
+echo Copying the checkout and sh-setup to the VM…
+COPYFILE_DISABLE=1 tar -C "$repo_dir" --no-xattrs -cf - catalog.yaml recipes \
+    | vm_ssh 'mkdir -p "$HOME/.local/share/sh" "$HOME/.local/bin" && tar -C "$HOME/.local/share/sh" -xf -'
+vm_ssh 'cat > "$HOME/.local/bin/sh-setup" && chmod +x "$HOME/.local/bin/sh-setup"' < "$repo_dir/setup/target/release/sh-setup"
+vm_ssh 'mkdir -p "$HOME/.config/sh" && cat > "$HOME/.config/sh/selection.yaml"' <<'EOF'
+selected:
+- zsh
+- vim
+- git
+- ssh
+- gpg
+- fonts
+- colima
+- brew-formulae.jq
+- brew-formulae.tree
+- brew-formulae.nyg/tap/jmxsh
+- brew-casks.free-ruler
+- node
+EOF
 
 echo "Running steps, logs in $log_dir"
-step bootstrap.sh "$(in_login_shell 'sh /tmp/sh/bootstrap.sh')"
-step "copy checkout" 'mkdir -p "$HOME/.$USER-sh" && cp -R /tmp/sh/. "$HOME/.$USER-sh/"'
-
-for script in configure/xdg.sh \
-              configure/brew.sh \
-              configure/zsh.sh \
-              install/zsh-p10k.sh \
-              install/zsh-defer.sh \
-              configure/brew-cron.sh \
-              configure/ssh-client.sh \
-              configure/git.sh \
-              configure/vim.sh \
-              configure/colima.sh \
-              install/pyenv.sh \
-              install/jenv.sh \
-              install/nvm.sh \
-              install/mvnd.sh \
-              install/visualvm.sh \
-              install/gpg.sh \
-              install/mariadb.sh
-do
-    input=/dev/null
-    [ "$script" = configure/git.sh ] && input="$work_dir/git-answers"
-    step "$script" "$(in_login_shell "./$script")" "$input"
-done
-
-[ -n "$formulae" ] && step "brew formulae" "$(in_login_shell 'sh test/brew-replay.sh formula /tmp/brew-formulae.txt')"
-[ -n "$casks" ] && step "brew casks" "$(in_login_shell 'sh test/brew-replay.sh cask /tmp/brew-casks.txt')"
-step "shell check" "$(in_login_shell 'sh test/check-shell.sh')"
+step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-aarch64-apple-darwin && chmod +x \$HOME/.local/bin/comtrya"
+step "sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
+step "second sh-setup --apply" '$HOME/.local/bin/sh-setup --apply'
+step "brew packages" 'command -v jq tree jmxsh colima docker && test -d "/Applications/Free Ruler.app"'
+step "login shell and runtimes" 'test "$SHELL" = /bin/zsh && node --version && pnpm --version'
+step "gpg and ssh" 'grep -q pinentry-mac "$HOME/.local/share/gnupg/gpg-agent.conf" && ssh -G example.com | grep -q "identitiesonly yes"'
+step "fonts" 'ls "$HOME/Library/Fonts/MesloLGS NF Regular.ttf"'
 
 echo
 echo "$passed passed, $failed failed, logs in $log_dir"

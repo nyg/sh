@@ -1,0 +1,7 @@
+Include ~/.ssh/config.d/*
+Include ~/.config/colima/ssh_config
+
+Host *
+    IdentityFile ~/.ssh/%r@%h
+    AddKeysToAgent yes
+    IdentitiesOnly yes

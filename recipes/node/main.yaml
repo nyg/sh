@@ -9,3 +9,7 @@ actions:
     args: [use, --global, node@lts, pnpm@latest]
     env:
       PATH: "{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+  - action: command.run
+    title: Set save-exact and allow-scripts in the npm config
+    command: sh
+    args: [-c, 'f="${XDG_CONFIG_HOME:-$HOME/.config}/npm/npmrc"; mkdir -p "${f%/*}"; touch "$f"; for l in save-exact=true allow-scripts=pnpm; do grep -qxF "$l" "$f" || echo "$l" >> "$f"; done']

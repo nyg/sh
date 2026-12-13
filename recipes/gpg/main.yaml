@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+depends:
+  - sh
+  - brew
+actions:
+  - action: package.install
+    list: [gnupg, pinentry-mac]
+    where: os.name == "macos"
+  - action: package.install
+    name: gnupg
+    where: os.name == "linux"
+  - action: command.run
+    title: Create the GnuPG home in ~/.local/share/gnupg
+    command: sh
+    args: [-c, 'mkdir -p "$HOME/.local/share/gnupg" && chmod 700 "$HOME/.local/share/gnupg"']
+  - action: file.copy
+    from: ./rc.sh
+    to: "{{ user.home_dir }}/.config/sh/rc.d/gpg.sh"
+  - action: file.copy
+    from: ./gpg-agent.conf
+    to: "{{ user.home_dir }}/.local/share/gnupg/gpg-agent.conf"
+    template: true
+    chmod: 600
+    where: os.name == "macos"

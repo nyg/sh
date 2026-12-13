@@ -4,9 +4,8 @@ where: variables.remove == "zsh"
 actions:
   - action: command.run
     command: sh
-    args: [-c, 'getent passwd "$(id -un)" | cut -d: -f7']
+    args: [-c, 'getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7']
     register: login_shell
-    where: os.name == "linux"
   - action: command.run
     title: Make bash the login shell
     command: chsh

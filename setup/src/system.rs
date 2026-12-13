@@ -114,9 +114,23 @@ pub fn run_comtrya(
     if dry_run {
         command.arg("--dry-run");
     }
+    if cfg!(target_os = "macos") {
+        let current = env::var_os("PATH").unwrap_or_default();
+        let homebrew = ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from);
+        let paths = homebrew.into_iter().chain(env::split_paths(&current));
+        command.env("PATH", env::join_paths(paths).map_err(|e| e.to_string())?);
+    }
     command
         .status()
         .map_err(|e| format!("{}: {e}", comtrya.display()))
+}
+
+pub fn ask_for_sudo() {
+    let root = output("id", &["-u"]).is_some_and(|id| id == "0");
+    if !root {
+        println!("Packages and the login shell need sudo, which asks for your password once.");
+        let _ = Command::new("sudo").arg("-v").status();
+    }
 }
 
 fn output(program: &str, args: &[&str]) -> Option<String> {

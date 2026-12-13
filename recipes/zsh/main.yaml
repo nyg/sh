@@ -32,9 +32,8 @@ actions:
     directory: "{{ user.home_dir }}/.local/share/zsh/powerlevel10k"
   - action: command.run
     command: sh
-    args: [-c, 'getent passwd "$(id -un)" | cut -d: -f7']
+    args: [-c, 'getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7']
     register: login_shell
-    where: os.name == "linux"
   - action: command.run
     title: Make zsh the login shell
     command: chsh

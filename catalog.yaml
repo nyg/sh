@@ -16,12 +16,37 @@
   note: config, global ignore, gh credential helper
   manifest: git
   default: true
+- id: ssh
+  label: SSH client
+  note: config.d includes, 1Password agent on macOS
+  manifest: ssh
+  default: true
+- id: gpg
+  label: GnuPG
+  note: home in ~/.local/share/gnupg, pinentry-mac on macOS
+  manifest: gpg
 - id: tools
   label: CLI tools
   note: curl htop jq tree unzip
   manifest: tools
   os: linux
   default: true
+- id: apt
+  label: More apt packages
+  manifest: apt
+  os: linux
+  variable: apt_packages
+  values:
+    - asciinema
+    - dconf-editor
+    - flameshot
+    - gnome-tweaks
+    - gparted
+    - meld
+    - samba
+    - sshpass
+    - terminator
+    - vlc
 - id: brew
   label: Homebrew
   manifest: brew
@@ -39,12 +64,8 @@
         - chromaprint
         - cloc
         - cmake
-        - colima
         - coreutils
         - dash-mpd-cli
-        - docker
-        - docker-buildx
-        - docker-compose
         - duf
         - espeak-ng
         - exiftool
@@ -55,7 +76,6 @@
         - git-cliff
         - glow
         - gnu-sed
-        - gnupg
         - htop
         - hugo
         - imagemagick
@@ -74,7 +94,6 @@
         - nmap
         - nss
         - opencode
-        - pinentry-mac
         - pipx
         - pkgconf
         - podman
@@ -94,6 +113,11 @@
         - wget
         - xdg-ninja
         - yt-dlp
+        - blacktop/tap/ipsw
+        - nyg/tap/jmxsh
+        - openai/tools/softnet
+        - openai/tools/tart
+        - oven-sh/bun/bun
     - id: brew-casks
       label: Casks
       variable: brew_casks
@@ -137,6 +161,20 @@
         - whatsapp
         - xquartz
         - zed
+        - gfazioli/tap/octoscope
+        - nyg/tap/crypto-tools
+        - nyg/tap/qoqa-compta
+        - nyg/tap/wiktionary-to-kindle
+        - sikarugir-app/sikarugir/sikarugir
+- id: colima
+  label: Colima and Docker
+  note: docker, buildx, compose, ports forwarded to localhost
+  manifest: colima
+  os: macos
+- id: fonts
+  label: MesloLGS NF fonts
+  note: for the powerlevel10k prompt
+  manifest: fonts
 - id: mise
   note: runtime version manager
   manifest: mise
@@ -145,6 +183,11 @@
       label: Node.js
       note: lts, with pnpm
       manifest: node
+      children:
+        - id: typescript
+          label: TypeScript language servers
+          note: vtsls, typescript-language-server
+          manifest: typescript
     - id: python
       label: Python 3
       manifest: python
@@ -162,6 +205,10 @@
           default: true
         - value: temurin-27
           label: "27"
+- id: scripts
+  label: Scripts
+  note: apt-update, h2shell, y2s… in ~/.local/bin
+  manifest: scripts
 - id: gitdeck
   note: web dashboard of git repositories, systemd user service
   manifest: gitdeck

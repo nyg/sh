@@ -1,6 +1,18 @@
 # yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
 version: 2
 actions:
+  - action: command.run
+    title: Replace links into the old ~/.{{ user.username }}-sh checkout with copies
+    command: sh
+    args:
+      - -c
+      - |
+        find "$HOME" -maxdepth 4 -type l -lname "$HOME/.$(id -un)-sh/*" 2>/dev/null | while IFS= read -r link; do
+          target=$(readlink "$link")
+          rm "$link"
+          [ -e "$target" ] && cp -R "$target" "$link"
+          echo "$link"
+        done
   - action: directory.create
     path: "{{ user.home_dir }}/.local/bin"
   - action: directory.create

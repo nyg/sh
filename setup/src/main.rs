@@ -82,6 +82,9 @@ fn apply(
         println!("Moved the previous {} to {}", config.display(), backup.display());
     }
     let dry = if dry_run { " (dry run)" } else { "" };
+    if !dry_run {
+        system::ask_for_sudo();
+    }
 
     for (recipe, uninstall) in &removal.uninstall {
         println!("Removing {recipe}{dry}\n");
