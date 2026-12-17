@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.remove == "scripts"
+actions:
+  - action: command.run
+    title: Remove the picked scripts from ~/.local/bin
+    command: sh
+    args: [-c, 'state="$HOME/.local/state/sh/scripts"; for script in $(cat "$state" 2>/dev/null); do rm -f "$HOME/.local/bin/$script"; done; rm -f "$state"']

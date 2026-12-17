@@ -107,6 +107,7 @@ fi
 COPYFILE_DISABLE=1 tar -C "$repo_dir" --no-xattrs -cf - catalog.yaml recipes \
     | docker exec -i -u user "$container" sh -c 'mkdir -p "$HOME/.local/share/sh" "$HOME/.local/bin" && tar -C "$HOME/.local/share/sh" -xf -'
 docker cp "$repo_dir/setup/target/linux-$arch/release/sh-setup" "$container:/home/user/.local/bin/sh-setup"
+docker exec -u user "$container" sh -c 'touch "$HOME/.local/bin/h2shell.sh" "$HOME/.local/bin/get-ip6.sh"'
 docker exec "$container" chown -R user /home/user/.local
 docker exec -i -u user "$container" sh -c 'mkdir -p "$HOME/.config/sh" && cat > "$HOME/.config/sh/selection.yaml"' <<'EOF'
 selected:
@@ -118,7 +119,9 @@ selected:
 - tools
 - node
 - python
-- scripts
+- ghostty
+- scripts.apt-update.sh
+- scripts.oprt.sh
 applied:
 - sh
 EOF
@@ -127,6 +130,8 @@ echo "Running steps, logs in $log_dir"
 step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-$comtrya_arch-unknown-linux-gnu && chmod +x \$HOME/.local/bin/comtrya"
 step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
+step "scripts picked" 'test -x "$HOME/.local/bin/apt-update.sh" && test -x "$HOME/.local/bin/oprt.sh" && test ! -e "$HOME/.local/bin/h2shell.sh" && test ! -e "$HOME/.local/bin/get-ip6.sh"'
+step "ghostty" 'dpkg -s ghostty > /dev/null'
 step "split recipes selected" 'f="$HOME/.config/sh/selection.yaml" && grep -q "^known:" "$f" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- bash" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- aliases"'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
@@ -137,7 +142,8 @@ step "bash login path" 'bash -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mi
 step "bash starts quietly" 'test -z "$(TERM=xterm-256color script -qec "bash -lic :" /dev/null | tr -d "\r")"'
 step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/share/gnupg" && sh -lc "echo \$VIMINIT" | grep -q vimrc && sh -lc "echo \$EDITOR" | grep -qx vim && test ! -e "$HOME/.config/sh/rc.d/vimenv.sh"'
 step "bash reads rc.d" 'bash -lic "alias l gs && type mise" 2>/dev/null | grep -q "mise is a function" && ! bash -lic "alias hist" 2>/dev/null'
-step "unselect bash and vim" 'sed -i "/^selected:/,/^[a-z]/{/^- bash$/d;/^- vim$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
+step "unselect bash, vim, ghostty, oprt.sh" 'sed -i "/^selected:/,/^[a-z]/{/^- bash$/d;/^- vim$/d;/^- ghostty$/d;/^- scripts.oprt.sh$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
+step "ghostty and oprt.sh removed" '! dpkg-query -W -f="\${Status}" ghostty 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.local/bin/oprt.sh" && test -x "$HOME/.local/bin/apt-update.sh"'
 step "bash config removed, bash kept" 'test ! -e "$HOME/.bashrc" && test ! -e "$HOME/.bash_profile" && test ! -e "$HOME/.inputrc" && test -e "$HOME/.local/state/bash/history" && dpkg -s bash bash-completion > /dev/null'
 step "vim and its config removed" '! dpkg-query -W -f="\${Status}" vim 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.config/vim" && test ! -e "$HOME/.config/sh/profile.d/30-vim.sh" && test -z "$(sh -lc "echo \$EDITOR")"'
 

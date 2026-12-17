@@ -1,8 +1,26 @@
-# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
-version: 2
+# yaml-language-server: $schema=https://comtrya.dev/schema.json
 depends:
   - sh
 actions:
-  - action: directory.copy
-    from: ./bin
-    to: "{{ user.home_dir }}/.local/bin"
+  - action: command.run
+    command: sh
+    args:
+      - -c
+      - |
+        state="$HOME/.local/state/sh/scripts"
+        mkdir -p "${state%/*}"
+        # Before scripts could be picked, the recipe copied all of them.
+        [ -e "$state" ] || echo "apt-update.sh fix-timezone.sh get-ip6.sh h2shell.sh ip6-test.sh mount-shared.sh oprt.sh portainer.sh y2s.sh" > "$state"
+        for script in $(cat "$state"); do
+            case " {{ variables.scripts | default(value="") }} " in
+                *" $script "*) ;;
+                *) rm -f "$HOME/.local/bin/$script" ;;
+            esac
+        done
+        echo "{{ variables.scripts | default(value="") }}" > "$state"
+{%- for script in variables.scripts | default(value="") | split(pat=" ") %}{% if script %}
+  - action: file.copy
+    from: {{ script }}
+    to: "{{ user.home_dir }}/.local/bin/{{ script }}"
+    chmod: 755
+{%- endif %}{% endfor %}

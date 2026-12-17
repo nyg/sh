@@ -130,6 +130,7 @@ selected:
 - brew-formulae.nyg/tap/jmxsh
 - brew-casks.free-ruler
 - node
+- scripts.y2s.sh
 EOF
 
 echo "Running steps, logs in $log_dir"
@@ -141,6 +142,7 @@ step "login shell and runtimes" 'test "$SHELL" = /bin/zsh && node --version && p
 step "gpg and ssh" 'test "$GNUPGHOME" = "$HOME/.local/share/gnupg" && grep -q pinentry-mac "$HOME/.local/share/gnupg/gpg-agent.conf" && ssh -G example.com | grep -q "identitiesonly yes"'
 step "fonts" 'ls "$HOME/Library/Fonts/MesloLGS NF Regular.ttf"'
 step "bash reads rc.d" 'bash -lic "alias l gs dps brewery" 2>/dev/null && ! bash -lic "alias hist" 2>/dev/null'
+step "scripts picked" 'test -x "$HOME/.local/bin/y2s.sh" && test ! -e "$HOME/.local/bin/oprt.sh"'
 step "vim is the editor" 'test "$EDITOR" = vim && test -n "$VIMINIT"'
 step "unselect vim" 'sed -i "" "/^selected:/,/^[a-z]/{/^- vim$/d;}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
 step "vim config removed, vim kept" 'test ! -e "$HOME/.config/vim" && test -z "$EDITOR" && test -x /usr/bin/vim'
