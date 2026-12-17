@@ -4,7 +4,7 @@ depends:
   - sh
 actions:
   - action: package.install
-    list: [bash, bash-completion]
+    name: bash-completion
     where: os.name == "linux"
   - action: directory.create
     path: "{{ user.home_dir }}/.local/state/bash"

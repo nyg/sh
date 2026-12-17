@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.remove == "bash"
+actions:
+  - action: command.run
+    title: Remove the bash configuration, keeping bash and its history
+    command: sh
+    args: [-c, 'rm -f "$HOME/.bash_profile" "$HOME/.bashrc" "$HOME/.inputrc"']

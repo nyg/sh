@@ -135,8 +135,11 @@ step "python follows .python-version" 'mkdir -p "$HOME/pv" && echo 3.14 > "$HOME
 step "login path" 'zsh -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
 step "bash login path" 'bash -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
 step "bash starts quietly" 'test -z "$(TERM=xterm-256color script -qec "bash -lic :" /dev/null | tr -d "\r")"'
-step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/share/gnupg" && sh -lc "echo \$VIMINIT" | grep -q vimrc && test ! -e "$HOME/.config/sh/rc.d/vimenv.sh"'
+step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/share/gnupg" && sh -lc "echo \$VIMINIT" | grep -q vimrc && sh -lc "echo \$EDITOR" | grep -qx vim && test ! -e "$HOME/.config/sh/rc.d/vimenv.sh"'
 step "bash reads rc.d" 'bash -lic "alias l gs && type mise" 2>/dev/null | grep -q "mise is a function" && ! bash -lic "alias hist" 2>/dev/null'
+step "unselect bash and vim" 'sed -i "/^selected:/,/^[a-z]/{/^- bash$/d;/^- vim$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
+step "bash config removed, bash kept" 'test ! -e "$HOME/.bashrc" && test ! -e "$HOME/.bash_profile" && test ! -e "$HOME/.inputrc" && test -e "$HOME/.local/state/bash/history" && dpkg -s bash bash-completion > /dev/null'
+step "vim and its config removed" '! dpkg-query -W -f="\${Status}" vim 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.config/vim" && test ! -e "$HOME/.config/sh/profile.d/30-vim.sh" && test -z "$(sh -lc "echo \$EDITOR")"'
 
 if [ $migrate -eq 1 ]
 then
