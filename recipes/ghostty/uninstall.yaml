@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.remove == "ghostty"
+actions:
+  - action: package.install
+    name: ghostty
+    state: absent
+    where: os.name == "linux"

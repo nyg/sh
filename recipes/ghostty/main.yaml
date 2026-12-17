@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: os.name == "linux"
+actions:
+  - action: package.install
+    list: [ca-certificates, curl]
+  - action: command.run
+    title: Install ghostty 1.4.0 from the mkasberg/ghostty-ubuntu .deb
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        [ "$(dpkg-query -W -f='${Version}' ghostty 2>/dev/null)" = 1.4.0-0~ppa2 ] && exit 0
+        . /etc/os-release
+        deb="ghostty_1.4.0-0.ppa2_$(dpkg --print-architecture)_$VERSION_CODENAME.deb"
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        curl -fsSL -o "$tmp/$deb" "https://github.com/mkasberg/ghostty-ubuntu/releases/download/1.4.0-0-ppa2/$deb"
+        apt-get install -y "$tmp/$deb"
+    privileged: true

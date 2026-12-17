@@ -14,6 +14,7 @@ Personal dotfiles and machine provisioning. `install.sh` downloads this reposito
 * Commands run with a minimal `PATH`: give `command.run` an `env` `PATH` with `~/.local/bin`, mise's shims and Homebrew when it needs them.
 * An uninstall recipe starts with `where: variables.remove == "<name>"`: `sh-setup` runs it with `-D remove=<name>`, and the guard keeps it from running when comtrya runs every manifest in the directory.
 * A recipe installs a program only where the system does not ship it, and otherwise only configures it: bash ships everywhere, zsh and vim on macOS. Its uninstall recipe removes the configuration, and the program only where the recipe installed it.
+* `scripts` copies the picked scripts to `~/.local/bin` and keeps their names in `~/.local/state/sh/scripts`, so the next apply removes the ones unpicked since.
 
 ## Shell initialization
 
