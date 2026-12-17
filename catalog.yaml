@@ -230,16 +230,6 @@
     - value: apt-update.sh
       note: apt-get update, full-upgrade, autoremove and clean, says if a reboot is needed
       os: linux
-    - value: fix-timezone.sh
-      note: sets the time zone to Europe/Paris, run as root
-      os: linux
-    - value: get-ip6.sh
-      note: prints the public IPv6 address
-    - value: ip6-test.sh
-      note: pings ipv6.google.com
-    - value: mount-shared.sh
-      note: mounts the VMware shared folder on /mnt/vb-shared
-      os: linux
     - value: oprt.sh
       note: lists the listening TCP ports, filtered by an optional pattern
     - value: portainer.sh
