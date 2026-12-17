@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.remove == "vim"
+actions:
+  - action: package.install
+    name: vim
+    state: absent
+    where: os.name == "linux"
+  - action: command.run
+    title: Remove the vim configuration
+    command: sh
+    args: [-c, 'rm -rf "$HOME/.config/vim" "$HOME/.cache/vim" "$HOME/.config/sh/profile.d/30-vim.sh"']

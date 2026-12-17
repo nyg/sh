@@ -43,8 +43,6 @@ fi
 unset os
 
 # common env var
-export VISUAL=vim
-export EDITOR=vim
 export DISABLE_TELEMETRY=1
 
 export ANDROID_HOME="$XDG_DATA_HOME"/android
