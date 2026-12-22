@@ -1,29 +1,28 @@
 # yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
 version: 2
 actions:
-  - action: command.run
-    command: sh
-    args: [-c, 'test -e "/Library/Fonts/MesloLGS NF Regular.ttf" && echo yes || true']
-    register: system_fonts
-  - action: file.download
-    from: "https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20Regular.ttf"
-    to: "{{ user.home_dir }}/{% if os.name == 'macos' %}Library/Fonts{% else %}.local/share/fonts{% endif %}/MesloLGS NF Regular.ttf"
-    where: registered.system_fonts.stdout != "yes"
-  - action: file.download
-    from: "https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20Bold.ttf"
-    to: "{{ user.home_dir }}/{% if os.name == 'macos' %}Library/Fonts{% else %}.local/share/fonts{% endif %}/MesloLGS NF Bold.ttf"
-    where: registered.system_fonts.stdout != "yes"
-  - action: file.download
-    from: "https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20Italic.ttf"
-    to: "{{ user.home_dir }}/{% if os.name == 'macos' %}Library/Fonts{% else %}.local/share/fonts{% endif %}/MesloLGS NF Italic.ttf"
-    where: registered.system_fonts.stdout != "yes"
-  - action: file.download
-    from: "https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20Bold%20Italic.ttf"
-    to: "{{ user.home_dir }}/{% if os.name == 'macos' %}Library/Fonts{% else %}.local/share/fonts{% endif %}/MesloLGS NF Bold Italic.ttf"
-    where: registered.system_fonts.stdout != "yes"
   - action: package.install
-    name: fontconfig
+    list: [ca-certificates, curl, fontconfig]
     where: os.name == "linux"
+  - action: command.run
+    title: Download the MesloLGS NF fonts
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        [ -e "/Library/Fonts/MesloLGS NF Regular.ttf" ] && exit 0
+        dir="{{ user.home_dir }}/{% if os.name == 'macos' %}Library/Fonts{% else %}.local/share/fonts{% endif %}"
+        mkdir -p "$dir"
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        for style in Regular Bold Italic Bold%20Italic
+        do
+            font="MesloLGS NF $(echo "$style" | sed 's/%20/ /').ttf"
+            [ -s "$dir/$font" ] && continue
+            curl -fsSL -o "$tmp/$font" "https://github.com/romkatv/powerlevel10k-media/raw/master/MesloLGS%20NF%20$style.ttf"
+            mv "$tmp/$font" "$dir/$font"
+        done
   - action: command.run
     title: Refresh the font cache
     command: fc-cache

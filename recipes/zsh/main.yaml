@@ -27,9 +27,17 @@ actions:
   - action: file.copy
     from: ./zsh-aliases.sh
     to: "{{ user.home_dir }}/.config/sh/rc.d/zsh-aliases.sh"
-  - action: git.clone
-    repo_url: https://github.com/romkatv/powerlevel10k.git
-    directory: "{{ user.home_dir }}/.local/share/zsh/powerlevel10k"
+  - action: command.run
+    title: Clone powerlevel10k
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        dir="$HOME/.local/share/zsh/powerlevel10k"
+        [ -f "$dir/powerlevel10k.zsh-theme" ] && exit 0
+        rm -rf "$dir"
+        git clone -q --depth=1 https://github.com/romkatv/powerlevel10k.git "$dir"
   - action: command.run
     command: sh
     args: [-c, 'getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7']

@@ -5,9 +5,17 @@ depends:
   - git
   - node
 actions:
-  - action: git.clone
-    repo_url: https://github.com/debba/gitdeck.git
-    directory: "{{ user.home_dir }}/.local/opt/gitdeck"
+  - action: command.run
+    title: Clone gitdeck
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        dir="$HOME/.local/opt/gitdeck"
+        [ -f "$dir/package.json" ] && exit 0
+        rm -rf "$dir"
+        git clone -q https://github.com/debba/gitdeck.git "$dir"
   - action: command.run
     title: Build gitdeck
     command: sh

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::env;
 use std::fs;
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 
@@ -129,9 +130,17 @@ pub fn run_comtrya(
         let paths = homebrew.into_iter().chain(env::split_paths(&current));
         command.env("PATH", env::join_paths(paths).map_err(|e| e.to_string())?);
     }
-    command
+    let status = command
         .status()
-        .map_err(|e| format!("{}: {e}", comtrya.display()))
+        .map_err(|e| format!("{}: {e}", comtrya.display()))?;
+    check_not_killed(status)
+}
+
+fn check_not_killed(status: ExitStatus) -> Result<ExitStatus, String> {
+    if status.signal().is_some() {
+        return Err(format!("comtrya was killed by {status}"));
+    }
+    Ok(status)
 }
 
 const UPDATE: &str = r#"set -eu
@@ -182,4 +191,33 @@ pub fn machine() -> String {
     };
     let system = system.unwrap_or_else(|| env::consts::OS.into());
     format!("{host} · {system} · {}", env::consts::ARCH)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reports_the_signal_that_killed_comtrya() {
+        // Given
+        let killed = ExitStatus::from_raw(4);
+
+        // When
+        let error = check_not_killed(killed).unwrap_err();
+
+        // Then
+        assert!(error.starts_with("comtrya was killed by signal: 4"), "{error}");
+    }
+
+    #[test]
+    fn leaves_an_exit_code_to_the_caller() {
+        // Given
+        let failed = ExitStatus::from_raw(1 << 8);
+
+        // When
+        let status = check_not_killed(failed).unwrap();
+
+        // Then
+        assert_eq!(status.code(), Some(1));
+    }
 }
