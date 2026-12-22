@@ -20,10 +20,7 @@ then
     is_installed bat && alias cat='bat'
     [ -d /Applications/Typora.app ] && alias typora='open -a Typora'
 
-    if is_installed eza
-    then
-        alias l='eza -lagF --group-directories-first --time-style=long-iso'
-    elif is_installed gls
+    if is_installed gls
     then
         alias l=ll
     else
@@ -31,6 +28,10 @@ then
     fi
 fi
 
+if is_installed eza
+then
+    alias l='eza -lagF --group-directories-first --time-style=long-iso'
+fi
 
 # utilities
 alias c='clear;clear'
