@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "brew"
+actions:
+  - action: command.run
+    title: Upgrade the Homebrew packages
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        # comtrya shows what a command prints only when it fails.
+        (: > /dev/tty) 2>/dev/null && exec > /dev/tty 2>&1
+        brew update
+        brew upgrade
+        brew cleanup
+    env:
+      PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"

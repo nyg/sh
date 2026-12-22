@@ -18,11 +18,20 @@ pub struct Item {
     #[serde(default)]
     pub default: bool,
     pub from: Option<String>,
+    pub upgrade: Option<Upgrade>,
     pub os: Option<String>,
     #[serde(default)]
     pub values: Vec<String>,
     #[serde(default)]
     pub children: Vec<Item>,
+}
+
+#[derive(Debug, Default, Deserialize, Clone)]
+#[serde(default, deny_unknown_fields)]
+pub struct Upgrade {
+    pub label: Option<String>,
+    pub note: Option<String>,
+    pub always: bool,
 }
 
 #[derive(Debug, Default, Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +64,7 @@ pub struct Node {
     pub children: Vec<usize>,
     pub depends: Vec<usize>,
     pub uninstall: Option<String>,
+    pub upgrade: Option<Upgrade>,
 }
 
 #[derive(Debug)]
@@ -81,6 +91,12 @@ impl Tree {
                 let uninstall = format!("{manifest}.uninstall");
                 if manifest_file(&recipes, &uninstall).is_some() {
                     node.uninstall = Some(uninstall);
+                }
+                let upgrade = manifest_file(&recipes, &format!("{manifest}.upgrade"));
+                if upgrade.is_some() {
+                    node.upgrade.get_or_insert_default();
+                } else if node.upgrade.is_some() {
+                    return Err(format!("catalog: {} has upgrade but no upgrade recipe", node.id));
                 }
             }
         }
@@ -177,6 +193,7 @@ impl Tree {
             children: Vec::new(),
             depends: Vec::new(),
             uninstall: None,
+            upgrade: item.upgrade,
         });
         if let Some(p) = parent {
             self.nodes[p].children.push(index);

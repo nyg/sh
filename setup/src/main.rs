@@ -2,6 +2,7 @@ mod catalog;
 mod selection;
 mod system;
 mod ui;
+mod upgrade;
 
 use std::env;
 use std::fs;
@@ -11,16 +12,18 @@ use std::process::ExitCode;
 
 use catalog::Tree;
 use selection::{Removal, Saved, Selection};
-use ui::{App, Outcome};
+use ui::{App, Outcome, Picker};
+use upgrade::Entry;
 
 const USAGE: &str = "\
-Usage: sh-setup [update | apply [--dry-run]] [--repo DIR]
+Usage: sh-setup [update | apply [--dry-run] | upgrade [--dry-run] [RECIPE...]] [--repo DIR]
 
 Shows the recipes of the sh repository, applies the selected ones with comtrya.
 
   update       download the latest recipes to ~/.local/share/sh, and comtrya and sh-setup
   apply        apply the saved selection without showing the list
-  --dry-run    with apply, show what would change without changing it
+  upgrade      upgrade installed software: the given recipes, or those picked from a list
+  --dry-run    with apply or upgrade, show what would change without changing it
   --repo DIR   checkout of the sh repository (default: ~/.local/share/sh)";
 
 #[derive(PartialEq)]
@@ -28,10 +31,12 @@ enum Command {
     List,
     Apply,
     Update,
+    Upgrade,
 }
 
 struct Args {
     command: Command,
+    recipes: Vec<String>,
     repo: Option<PathBuf>,
     dry_run: bool,
 }
@@ -39,6 +44,7 @@ struct Args {
 fn parse_args(given: impl IntoIterator<Item = String>) -> Result<Args, String> {
     let mut args = Args {
         command: Command::List,
+        recipes: Vec::new(),
         repo: None,
         dry_run: false,
     };
@@ -47,6 +53,7 @@ fn parse_args(given: impl IntoIterator<Item = String>) -> Result<Args, String> {
         let command = match arg.as_str() {
             "update" => Command::Update,
             "apply" | "--apply" => Command::Apply,
+            "upgrade" => Command::Upgrade,
             "--repo" => {
                 args.repo = Some(given.next().ok_or("--repo needs a directory")?.into());
                 continue;
@@ -59,20 +66,38 @@ fn parse_args(given: impl IntoIterator<Item = String>) -> Result<Args, String> {
                 println!("{USAGE}");
                 std::process::exit(0);
             }
+            recipe if args.command == Command::Upgrade && !recipe.starts_with('-') => {
+                args.recipes.push(arg);
+                continue;
+            }
             other => return Err(format!("unknown argument {other}, see --help")),
         };
         if args.command != Command::List {
-            return Err("give one command, update or apply".into());
+            return Err("give one command: update, apply or upgrade".into());
         }
         args.command = command;
     }
-    if args.dry_run && args.command != Command::Apply {
-        return Err("--dry-run goes with apply".into());
+    if args.dry_run && !matches!(args.command, Command::Apply | Command::Upgrade) {
+        return Err("--dry-run goes with apply or upgrade".into());
     }
     if args.repo.is_some() && args.command == Command::Update {
         return Err("update always downloads to ~/.local/share/sh, without --repo".into());
     }
     Ok(args)
+}
+
+fn write_config(repo: &Path, tree: &Tree, selection: &Selection) -> Result<PathBuf, String> {
+    let config = system::comtrya_config_file();
+    let backup = system::write_comtrya_config(
+        &config,
+        &repo.join("recipes"),
+        &selection.manifests(tree),
+        &selection.variables(tree),
+    )?;
+    if let Some(backup) = backup {
+        println!("Moved the previous {} to {}", config.display(), backup.display());
+    }
+    Ok(config)
 }
 
 fn apply(
@@ -95,16 +120,7 @@ fn apply(
         system::save_selection(&system::selection_file(), &saved)
     };
     save(applied)?;
-    let config = system::comtrya_config_file();
-    let backup = system::write_comtrya_config(
-        &config,
-        &repo.join("recipes"),
-        &manifests,
-        &selection.variables(tree),
-    )?;
-    if let Some(backup) = backup {
-        println!("Moved the previous {} to {}", config.display(), backup.display());
-    }
+    let config = write_config(repo, tree, selection)?;
     let dry = if dry_run { " (dry run)" } else { "" };
     if !dry_run {
         system::ask_for_sudo();
@@ -112,7 +128,8 @@ fn apply(
 
     for (recipe, uninstall) in &removal.uninstall {
         println!("Removing {recipe}{dry}\n");
-        if !system::run_comtrya(&config, Some((recipe, uninstall)), dry_run)?.success() {
+        let variable = format!("remove={recipe}");
+        if !system::run_comtrya(&config, Some((uninstall, &variable)), dry_run)?.success() {
             return Ok(ExitCode::FAILURE);
         }
         if !dry_run {
@@ -143,13 +160,41 @@ fn apply(
     Ok(ExitCode::SUCCESS)
 }
 
+fn upgrade(config: &Path, entries: &[Entry], dry_run: bool) -> ExitCode {
+    let dry = if dry_run { " (dry run)" } else { "" };
+    if !dry_run {
+        system::ask_for_sudo();
+    }
+    let mut failed = Vec::new();
+    for entry in entries {
+        println!("Upgrading {}{dry}\n", entry.label);
+        let variable = format!("upgrade={}", entry.recipe);
+        match system::run_comtrya(config, Some((&entry.manifest, &variable)), dry_run) {
+            Ok(status) if status.success() => {}
+            Ok(_) => failed.push(entry.label.as_str()),
+            Err(error) => {
+                eprintln!("sh-setup: {error}");
+                failed.push(entry.label.as_str());
+            }
+        }
+        println!();
+    }
+    if failed.is_empty() {
+        return ExitCode::SUCCESS;
+    }
+    eprintln!("Not upgraded, see the errors above: {}", failed.join(", "));
+    ExitCode::FAILURE
+}
+
 fn run() -> Result<ExitCode, String> {
     let args = parse_args(env::args().skip(1))?;
     if args.command == Command::Update {
         if !system::update()?.success() {
             return Ok(ExitCode::FAILURE);
         }
-        println!("\nRun sh-setup apply to apply the saved selection, or sh-setup to change it.");
+        println!(
+            "\nRun sh-setup apply to apply the saved selection, sh-setup to change it, or sh-setup upgrade to upgrade installed software."
+        );
         return Ok(ExitCode::SUCCESS);
     }
     let repo = args.repo.unwrap_or_else(system::default_repo);
@@ -163,6 +208,27 @@ fn run() -> Result<ExitCode, String> {
     let mut applied = saved.map_or_default(|s| s.applied);
     if args.command == Command::Apply {
         return apply(&repo, &tree, &selection, &mut applied, args.dry_run);
+    }
+    if args.command == Command::Upgrade {
+        let offered = upgrade::entries(&tree, &applied);
+        if offered.is_empty() {
+            println!("No applied recipe has something to upgrade.");
+            return Ok(ExitCode::SUCCESS);
+        }
+        let entries = if args.recipes.is_empty() {
+            let mut terminal = ratatui::try_init()
+                .map_err(|e| format!("cannot use the terminal, name the recipes to upgrade: {e}"))?;
+            let picked = Picker::new(offered, system::machine()).run(&mut terminal);
+            ratatui::restore();
+            picked.map_err(|e| e.to_string())?
+        } else {
+            upgrade::named(offered, &args.recipes)?
+        };
+        if entries.is_empty() {
+            return Ok(ExitCode::SUCCESS);
+        }
+        let config = write_config(&repo, &tree, &selection)?;
+        return Ok(upgrade(&config, &entries, args.dry_run));
     }
 
     let config = system::comtrya_config_file().display().to_string();
@@ -215,6 +281,8 @@ mod tests {
             (vec!["--apply"], Command::Apply, false),
             (vec!["apply", "--dry-run"], Command::Apply, true),
             (vec!["--dry-run", "apply", "--repo", "/tmp"], Command::Apply, true),
+            (vec!["upgrade"], Command::Upgrade, false),
+            (vec!["upgrade", "--dry-run"], Command::Upgrade, true),
         ];
 
         for (given, command, dry_run) in cases {
@@ -228,6 +296,15 @@ mod tests {
     }
 
     #[test]
+    fn reads_the_recipes_to_upgrade() {
+        // When
+        let args = parse(&["upgrade", "gitdeck", "--repo", "/tmp", "eza"]).unwrap();
+
+        // Then
+        assert_eq!(args.recipes, ["gitdeck", "eza"]);
+    }
+
+    #[test]
     fn rejects_options_that_do_not_fit_the_command() {
         // Given
         let cases = [
@@ -236,6 +313,8 @@ mod tests {
             vec!["update", "--dry-run"],
             vec!["update", "--repo", "/tmp"],
             vec!["install"],
+            vec!["apply", "gitdeck"],
+            vec!["upgrade", "--all"],
         ];
 
         for given in cases {

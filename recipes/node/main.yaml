@@ -4,9 +4,15 @@ depends:
   - mise
 actions:
   - action: command.run
-    title: mise use --global node@lts pnpm@latest
-    command: mise
-    args: [use, --global, node@lts, pnpm@latest]
+    title: Install node@lts and pnpm@latest with mise
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        for tool in node@lts pnpm@latest; do
+            mise ls --global --installed --no-header "${tool%@*}" | grep -q . || mise use --global "$tool"
+        done
     env:
       PATH: "{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
   - action: command.run

@@ -145,6 +145,8 @@ step "powerlevel10k" 'test -f "$HOME/.local/share/zsh/powerlevel10k/powerlevel10
 step "bash reads rc.d" 'bash -lic "alias l gs dps brewery" 2>/dev/null && ! bash -lic "alias hist" 2>/dev/null'
 step "scripts picked" 'test -x "$HOME/.local/bin/y2s.sh" && test ! -e "$HOME/.local/bin/oprt.sh"'
 step "vim is the editor" 'test "$EDITOR" = vim && test -n "$VIMINIT"'
+step "upgrade by name" 'd="$HOME/.local/share/zsh/powerlevel10k" && git -C "$d" fetch -q --depth=2 && git -C "$d" reset -q --hard HEAD~1 && $HOME/.local/bin/sh-setup upgrade mise node zsh && test "$(git -C "$d" rev-parse HEAD)" = "$(git -C "$d" ls-remote origin HEAD | cut -f1)"'
+step "upgrade Homebrew packages" '$HOME/.local/bin/sh-setup upgrade brew && test -z "$(brew outdated)"'
 step "unselect vim" 'sed -i "" "/^selected:/,/^[a-z]/{/^- vim$/d;}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
 step "vim config removed, vim kept" 'test ! -e "$HOME/.config/vim" && test -z "$EDITOR" && test -x /usr/bin/vim'
 

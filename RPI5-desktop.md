@@ -11,7 +11,7 @@ Set-up options with the Raspberry Pi Imager.
    2. Layout: German (Switzerland)
    3. Variant: French (Switzerland)
 2. Apt update / upgrade
-3. Run `curl -fsSL https://raw.githubusercontent.com/nyg/sh/master/install.sh | sh` and select the recipes. The desktop apps installed in the first setup (VSCodium, Brave, Sublime Text, Postman, Typora, VisualVM, JetBrains Toolbox) had install scripts in the old layout, at the `old-layout` tag; none has a recipe yet.
+3. Run `curl -fsSL https://raw.githubusercontent.com/nyg/sh/master/install.sh | sh` and select the recipes. The desktop apps installed in the first setup (VSCodium, Brave, Sublime Text, Typora, VisualVM, JetBrains Toolbox) had install scripts in the old layout, at the `old-layout` tag; none has a recipe yet.
 4. Change launcher icons (folder, ghostty, firefox).
 
 ### TODO

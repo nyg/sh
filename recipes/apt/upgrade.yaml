@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "apt"
+actions:
+  - action: command.run
+    title: Upgrade the apt packages
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        # comtrya shows what a command prints only when it fails.
+        (: > /dev/tty) 2>/dev/null && exec > /dev/tty 2>&1
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+        apt-get -y autoremove
+        apt-get check
+        apt-get clean
+        if [ -f /var/run/reboot-required ]; then
+            echo "Reboot required by: $(cat /var/run/reboot-required.pkgs 2>/dev/null)"
+        fi
+    privileged: true

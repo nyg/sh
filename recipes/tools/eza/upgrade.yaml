@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "tools.eza"
+actions:
+  - action: command.run
+    title: Look for eza in ~/.local/bin
+    command: sh
+    args: [-c, 'if [ -x "$HOME/.local/bin/eza" ]; then echo github; else echo apt; fi']
+    register: source
+  - action: command.run
+    title: Refresh the apt package lists
+    command: apt-get
+    args: [update]
+    privileged: true
+    where: registered.source.stdout == "apt"
+  - action: package.install
+    name: eza
+    state: latest
+    where: registered.source.stdout == "apt"
+  - action: command.run
+    title: Download the latest eza into ~/.local/bin
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        curl -fsSL -o "$tmp/eza.tar.gz" "https://github.com/eza-community/eza/releases/latest/download/eza_$(uname -m)-unknown-linux-gnu.tar.gz"
+        tar -xzf "$tmp/eza.tar.gz" -C "$tmp"
+        install -m 755 "$tmp/eza" "$HOME/.local/bin/eza"
+    where: registered.source.stdout == "github"

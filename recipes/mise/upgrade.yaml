@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "mise"
+actions:
+  - action: package.install
+    name: mise
+    state: latest
+    where: os.name == "macos"
+  - action: command.run
+    title: mise self-update
+    command: "{{ user.home_dir }}/.local/bin/mise"
+    args: [self-update, --yes]
+    where: os.name == "linux"
