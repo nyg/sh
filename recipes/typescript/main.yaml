@@ -4,8 +4,14 @@ depends:
   - node
 actions:
   - action: command.run
-    title: mise use --global the TypeScript language servers
-    command: mise
-    args: [use, --global, "npm:@vtsls/language-server@latest", "npm:typescript@latest", "npm:typescript-language-server@latest"]
+    title: Install the TypeScript language servers with mise
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        for tool in npm:@vtsls/language-server@latest npm:typescript@latest npm:typescript-language-server@latest; do
+            mise ls --global --installed --no-header "${tool%@*}" | grep -q . || mise use --global "$tool"
+        done
     env:
       PATH: "{{ user.home_dir }}/.local/share/mise/shims:{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"

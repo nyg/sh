@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "zsh"
+actions:
+  - action: command.run
+    title: Move powerlevel10k to its newest commit
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        cd "$HOME/.local/share/zsh/powerlevel10k"
+        git fetch -q --depth=1 origin HEAD
+        git reset -q --hard FETCH_HEAD

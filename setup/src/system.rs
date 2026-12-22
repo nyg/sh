@@ -110,16 +110,12 @@ fn find_comtrya() -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-pub fn run_comtrya(
-    config: &Path,
-    removing: Option<(&str, &str)>,
-    dry_run: bool,
-) -> Result<ExitStatus, String> {
+pub fn run_comtrya(config: &Path, only: Option<(&str, &str)>, dry_run: bool) -> Result<ExitStatus, String> {
     let comtrya = find_comtrya().ok_or("comtrya is not installed, run install.sh first")?;
     let mut command = Command::new(&comtrya);
     command.arg("-c").arg(config).arg("apply");
-    if let Some((recipe, uninstall)) = removing {
-        command.args(["-m", uninstall, "-D", &format!("remove={recipe}")]);
+    if let Some((manifest, variable)) = only {
+        command.args(["-m", manifest, "-D", variable]);
     }
     if dry_run {
         command.arg("--dry-run");

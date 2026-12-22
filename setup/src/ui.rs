@@ -11,6 +11,7 @@ use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph, Wrap};
 
 use crate::catalog::{Kind, Tree};
 use crate::selection::{Mark, Removal, Selection};
+use crate::upgrade::Entry;
 
 pub enum Outcome {
     Quit,
@@ -292,5 +293,162 @@ impl<'a> App<'a> {
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .block(Block::new())
+    }
+}
+
+pub struct Picker {
+    entries: Vec<(Entry, bool)>,
+    machine: String,
+    list: ListState,
+    message: Option<&'static str>,
+}
+
+impl Picker {
+    pub fn new(entries: Vec<Entry>, machine: String) -> Picker {
+        Picker {
+            entries: entries.into_iter().map(|e| (e, true)).collect(),
+            machine,
+            list: ListState::default().with_selected(Some(0)),
+            message: None,
+        }
+    }
+
+    pub fn run(mut self, terminal: &mut DefaultTerminal) -> io::Result<Vec<Entry>> {
+        loop {
+            terminal.draw(|frame| self.draw(frame))?;
+            if let Event::Key(key) = event::read()?
+                && key.kind == KeyEventKind::Press
+                && let Some(picked) = self.on_key(key)
+            {
+                return Ok(picked);
+            }
+        }
+    }
+
+    fn picked(&self) -> Vec<Entry> {
+        let on = self.entries.iter().filter(|(_, on)| *on);
+        on.map(|(entry, _)| entry.clone()).collect()
+    }
+
+    fn on_key(&mut self, key: KeyEvent) -> Option<Vec<Entry>> {
+        self.message = None;
+        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+            return Some(Vec::new());
+        }
+        let last = self.entries.len() - 1;
+        let row = self.list.selected().unwrap_or(0).min(last);
+        match key.code {
+            KeyCode::Char('q') | KeyCode::Esc => return Some(Vec::new()),
+            KeyCode::Down | KeyCode::Char('j') => self.list.select(Some((row + 1).min(last))),
+            KeyCode::Up | KeyCode::Char('k') => self.list.select(Some(row.saturating_sub(1))),
+            KeyCode::Char(' ') => self.entries[row].1 = !self.entries[row].1,
+            KeyCode::Char('a') => {
+                let on = !self.entries.iter().all(|(_, on)| *on);
+                self.entries.iter_mut().for_each(|e| e.1 = on);
+            }
+            KeyCode::Enter => {
+                let picked = self.picked();
+                if !picked.is_empty() {
+                    return Some(picked);
+                }
+                self.message = Some(" Nothing selected");
+            }
+            _ => {}
+        }
+        None
+    }
+
+    fn draw(&mut self, frame: &mut Frame) {
+        let [header, body, message, help] = Layout::vertical([
+            Constraint::Length(2),
+            Constraint::Fill(1),
+            Constraint::Length(1),
+            Constraint::Length(1),
+        ])
+        .areas(frame.area());
+
+        let title = Line::from(vec![
+            " sh-setup upgrade ".bold().reversed(),
+            format!("  {}", self.machine).into(),
+            format!("  {}/{}", self.picked().len(), self.entries.len()).dark_gray(),
+        ]);
+        frame.render_widget(Paragraph::new(title), header);
+        let items = self.entries.iter().map(|(entry, on)| {
+            let mark = if *on { "[x]".green() } else { "[ ]".into() };
+            let label = Span::raw(format!(" {}", entry.label));
+            let note = entry.note.as_ref().map(|n| format!("  {n}").dark_gray());
+            let label = if *on { label.bold() } else { label };
+            ListItem::new(Line::from_iter([" ".into(), mark, label].into_iter().chain(note)))
+        });
+        let list = List::new(items).highlight_style(Style::new().bg(Color::DarkGray));
+        frame.render_stateful_widget(list, body, &mut self.list);
+        if let Some(text) = self.message {
+            frame.render_widget(Line::from(text).yellow(), message);
+        }
+        frame.render_widget(
+            Line::from(" ↑↓ move   space select   a all or none   enter upgrade   q quit").dark_gray(),
+            help,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn picker() -> Picker {
+        let entry = |id: &str| Entry {
+            id: id.into(),
+            recipe: id.into(),
+            manifest: format!("{id}.upgrade"),
+            label: id.into(),
+            note: None,
+        };
+        Picker::new(vec![entry("mise"), entry("node")], String::new())
+    }
+
+    fn press(picker: &mut Picker, code: KeyCode) -> Option<Vec<String>> {
+        let chosen = picker.on_key(KeyEvent::from(code));
+        chosen.map(|entries| entries.into_iter().map(|e| e.id).collect())
+    }
+
+    #[test]
+    fn upgrades_everything_but_what_was_unticked() {
+        // Given
+        let mut picker = picker();
+
+        // When
+        press(&mut picker, KeyCode::Down);
+        press(&mut picker, KeyCode::Char(' '));
+        let chosen = press(&mut picker, KeyCode::Enter);
+
+        // Then
+        assert_eq!(chosen.unwrap(), ["mise"]);
+    }
+
+    #[test]
+    fn stays_open_with_nothing_ticked() {
+        // Given
+        let mut picker = picker();
+        press(&mut picker, KeyCode::Char('a'));
+
+        // When
+        let chosen = press(&mut picker, KeyCode::Enter);
+
+        // Then
+        assert_eq!(chosen, None);
+        assert_eq!(picker.message, Some(" Nothing selected"));
+    }
+
+    #[test]
+    fn quits_without_upgrading() {
+        // Given
+        let mut picker = picker();
+
+        // When
+        let chosen = press(&mut picker, KeyCode::Char('q'));
+
+        // Then
+        assert_eq!(chosen.unwrap(), Vec::<String>::new());
     }
 }

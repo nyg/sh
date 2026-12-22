@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "node"
+actions:
+  - action: command.run
+    title: mise upgrade node pnpm
+    command: mise
+    args: [upgrade, node, pnpm]
+    dir: "{{ user.home_dir }}"
+    env:
+      PATH: "{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"

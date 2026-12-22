@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "gitdeck"
+actions:
+  - action: command.run
+    title: Pull gitdeck
+    command: git
+    args: [pull, -q, --ff-only]
+    dir: "{{ user.home_dir }}/.local/opt/gitdeck"
+  - action: command.run
+    title: Build gitdeck
+    command: sh
+    args: [-c, '{ pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile; } && pnpm run build && git checkout -- pnpm-lock.yaml']
+    dir: "{{ user.home_dir }}/.local/opt/gitdeck"
+    env:
+      PATH: "{{ user.home_dir }}/.local/share/mise/shims:{{ user.home_dir }}/.local/bin:/usr/bin:/bin"
+      pnpm_config_allow_builds: '{"esbuild":true}'
+  - action: command.run
+    title: Restart gitdeck to serve the new build
+    command: systemctl
+    args: [--user, restart, gitdeck.service]

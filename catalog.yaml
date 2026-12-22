@@ -12,6 +12,9 @@
     - id: zsh
       note: powerlevel10k prompt, login shell
       manifest: zsh
+      upgrade:
+        label: powerlevel10k
+        note: zsh prompt
       children:
         - id: fonts
           label: MesloLGS NF fonts
@@ -79,6 +82,10 @@
   label: More apt packages
   manifest: apt
   os: linux
+  upgrade:
+    label: System packages
+    note: apt-get update, full-upgrade, autoremove and clean, says if a reboot is needed
+    always: true
   variable: apt_packages
   values:
     - asciinema
@@ -93,6 +100,8 @@
 - id: brew
   label: Homebrew
   manifest: brew
+  upgrade:
+    note: brew update, upgrade and cleanup
   os: macos
   children:
     - id: brew-formulae
@@ -248,13 +257,10 @@
   manifest: scripts
   variable: scripts
   children:
-    - value: apt-update.sh
-      note: apt-get update, full-upgrade, autoremove and clean, says if a reboot is needed
-      os: linux
     - value: oprt.sh
       note: lists the listening TCP ports, filtered by an optional pattern
     - value: portainer.sh
-      note: starts the Portainer container
+      note: starts the Portainer container, or recreates it from the latest image
     - value: y2s.sh
       note: downloads a video's audio with yt-dlp into Music
       os: macos

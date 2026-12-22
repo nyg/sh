@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.upgrade == "typescript"
+actions:
+  - action: command.run
+    title: mise upgrade the TypeScript language servers
+    command: mise
+    args: [upgrade, "npm:@vtsls/language-server", "npm:typescript", "npm:typescript-language-server"]
+    dir: "{{ user.home_dir }}"
+    env:
+      PATH: "{{ user.home_dir }}/.local/share/mise/shims:{{ user.home_dir }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"

@@ -19,7 +19,7 @@ actions:
   - action: command.run
     title: Build gitdeck
     command: sh
-    args: [-c, '{ pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile; } && pnpm run build && git checkout -- pnpm-lock.yaml']
+    args: [-c, '[ -f dist/server.js ] || { { pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile; } && pnpm run build && git checkout -- pnpm-lock.yaml; }']
     dir: "{{ user.home_dir }}/.local/opt/gitdeck"
     env:
       PATH: "{{ user.home_dir }}/.local/share/mise/shims:{{ user.home_dir }}/.local/bin:/usr/bin:/bin"
@@ -54,6 +54,6 @@ actions:
     command: systemctl
     args: [--user, enable, gitdeck.service]
   - action: command.run
-    title: Restart gitdeck to serve the new build
+    title: Restart gitdeck
     command: systemctl
     args: [--user, restart, gitdeck.service]
