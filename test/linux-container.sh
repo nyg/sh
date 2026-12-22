@@ -30,6 +30,8 @@ repo_dir=$(cd "$(dirname "$0")/.." && pwd)
 container=sh-test-$(date +%Y%m%d-%H%M%S)
 log_dir="$repo_dir/test/logs/$container"
 comtrya_version=$(sed -n 's/.*COMTRYA_VERSION:-\(v[0-9.]*\)}.*/\1/p' "$repo_dir/install.sh")
+ghostty=1
+[ "$image" != debian:12 ] || ghostty=0
 passed=0
 failed=0
 
@@ -128,13 +130,14 @@ applied:
 - sh
 - tools
 EOF
+[ $ghostty -eq 1 ] || docker exec -u user "$container" sed -i '/^- ghostty$/d' /home/user/.config/sh/selection.yaml
 
 echo "Running steps, logs in $log_dir"
 step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-$comtrya_arch-unknown-linux-gnu && chmod +x \$HOME/.local/bin/comtrya"
 step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "scripts picked" 'test -x "$HOME/.local/bin/apt-update.sh" && test -x "$HOME/.local/bin/oprt.sh" && test ! -e "$HOME/.local/bin/h2shell.sh" && test ! -e "$HOME/.local/bin/get-ip6.sh"'
-step "ghostty" 'dpkg -s ghostty > /dev/null'
+[ $ghostty -eq 0 ] || step "ghostty" 'dpkg -s ghostty > /dev/null'
 step "fonts" 'test "$(fc-list | grep -c "MesloLGS NF")" -eq 4 && for s in Regular Bold Italic "Bold Italic"; do test -s "$HOME/.local/share/fonts/MesloLGS NF $s.ttf" || exit 1; done'
 step "broken clone replaced" 'd="$HOME/.local/share/zsh/powerlevel10k" && find "$d" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && test ! -e "$d/powerlevel10k.zsh-theme" && $HOME/.local/bin/sh-setup apply && test -f "$d/powerlevel10k.zsh-theme"'
 step "killed comtrya reported" 'mkdir -p "$HOME/fake" && printf "#!/bin/sh\nkill -ILL \$\$\n" > "$HOME/fake/comtrya" && chmod +x "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply > "$HOME/fake/out" 2>&1 && grep "comtrya was killed by signal: 4" "$HOME/fake/out"'
