@@ -38,7 +38,7 @@ cargo test
 
 ## Tests
 
-`test/linux-container.sh [-m] [-p platform] [image]` builds `sh-setup` for Linux in Docker, applies a selection in a Debian container and checks the result; `-m` first sets up the old layout from the `old-layout` tag to check the migration. `test/macos-vm.sh [base-vm]` does the same in a clone of a Tart macOS VM. Both write logs to `test/logs`. Under QEMU emulation of another architecture, `sh-setup`'s list cannot open the terminal and long git clones can crash, so test each architecture on its own hardware.
+`test/linux-container.sh [-m] [-p platform] [image]` builds `sh-setup` for Linux in Docker, applies a selection in a Debian container and checks the result; `-m` first sets up the old layout from the `old-layout` tag to check the migration. Run it with `debian:12` as well for `tools.eza`, which downloads eza's GitHub build where apt has no package. `test/macos-vm.sh [base-vm]` does the same in a clone of a Tart macOS VM. Both write logs to `test/logs`. Under QEMU emulation of another architecture, `sh-setup`'s list cannot open the terminal and long git clones can crash, so test each architecture on its own hardware.
 
 ## Commits
 
