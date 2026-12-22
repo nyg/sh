@@ -57,7 +57,7 @@
       manifest: tools.curl
       from: tools
     - id: eza
-      note: used by the l alias, needs Debian 13 or Ubuntu 24.04
+      note: used by the l alias
       manifest: tools.eza
     - id: htop
       note: process viewer

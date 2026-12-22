@@ -30,6 +30,8 @@ repo_dir=$(cd "$(dirname "$0")/.." && pwd)
 container=sh-test-$(date +%Y%m%d-%H%M%S)
 log_dir="$repo_dir/test/logs/$container"
 comtrya_version=$(sed -n 's/.*COMTRYA_VERSION:-\(v[0-9.]*\)}.*/\1/p' "$repo_dir/install.sh")
+ghostty=1
+[ "$image" != debian:12 ] || ghostty=0
 passed=0
 failed=0
 
@@ -128,18 +130,19 @@ applied:
 - sh
 - tools
 EOF
+[ $ghostty -eq 1 ] || docker exec -u user "$container" sed -i '/^- ghostty$/d' /home/user/.config/sh/selection.yaml
 
 echo "Running steps, logs in $log_dir"
 step "install comtrya" "curl -fsSL -o \$HOME/.local/bin/comtrya https://github.com/comtrya/comtrya/releases/download/$comtrya_version/comtrya-$comtrya_arch-unknown-linux-gnu && chmod +x \$HOME/.local/bin/comtrya"
 step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "scripts picked" 'test -x "$HOME/.local/bin/apt-update.sh" && test -x "$HOME/.local/bin/oprt.sh" && test ! -e "$HOME/.local/bin/h2shell.sh" && test ! -e "$HOME/.local/bin/get-ip6.sh"'
-step "ghostty" 'dpkg -s ghostty > /dev/null'
+[ $ghostty -eq 0 ] || step "ghostty" 'dpkg -s ghostty > /dev/null'
 step "fonts" 'test "$(fc-list | grep -c "MesloLGS NF")" -eq 4 && for s in Regular Bold Italic "Bold Italic"; do test -s "$HOME/.local/share/fonts/MesloLGS NF $s.ttf" || exit 1; done'
 step "broken clone replaced" 'd="$HOME/.local/share/zsh/powerlevel10k" && find "$d" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && test ! -e "$d/powerlevel10k.zsh-theme" && $HOME/.local/bin/sh-setup apply && test -f "$d/powerlevel10k.zsh-theme"'
 step "killed comtrya reported" 'mkdir -p "$HOME/fake" && printf "#!/bin/sh\nkill -ILL \$\$\n" > "$HOME/fake/comtrya" && chmod +x "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply > "$HOME/fake/out" 2>&1 && grep "comtrya was killed by signal: 4" "$HOME/fake/out"'
 step "cli tools carried over" 'dpkg -s curl htop jq tree unzip > /dev/null && for t in curl htop jq tree unzip; do sed -n "/^selected:/,/^[a-z]/p" "$HOME/.config/sh/selection.yaml" | grep -qx -- "- $t" || exit 1; done'
-step "l uses eza" 'dpkg -s eza > /dev/null && bash -lic "alias l" 2>/dev/null | grep -q "eza -lagF" && zsh -lic "l /" | grep -q "usr/"'
+step "l uses eza" '{ if apt-cache show eza > /dev/null 2>&1; then dpkg -s eza > /dev/null; else test -x "$HOME/.local/bin/eza"; fi; } && bash -lic "alias l" 2>/dev/null | grep -q "eza -lagF" && zsh -lic "l /" | grep -q "usr/"'
 step "split recipes selected" 'f="$HOME/.config/sh/selection.yaml" && grep -q "^known:" "$f" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- bash" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- aliases"'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
@@ -152,7 +155,7 @@ step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/shar
 step "bash reads rc.d" 'bash -lic "alias l gs && type mise" 2>/dev/null | grep -q "mise is a function" && ! bash -lic "alias hist" 2>/dev/null'
 step "unselect bash, vim, ghostty, oprt.sh" 'sed -i "/^selected:/,/^[a-z]/{/^- bash$/d;/^- vim$/d;/^- ghostty$/d;/^- scripts.oprt.sh$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
 step "unselect curl, eza, htop, tree" 'sed -i "/^selected:/,/^[a-z]/{/^- curl$/d;/^- eza$/d;/^- htop$/d;/^- tree$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
-step "eza, htop and tree removed" '! dpkg-query -W -f="\${Status}\n" eza htop tree 2>/dev/null | grep -q "ok installed" && dpkg -s curl jq unzip > /dev/null && zsh -lic "alias l" | grep -q "ls -AFl"'
+step "eza, htop and tree removed" '! dpkg-query -W -f="\${Status}\n" eza htop tree 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.local/bin/eza" && dpkg -s curl jq unzip > /dev/null && zsh -lic "alias l" | grep -q "ls -AFl"'
 step "apply that fails midway" 'sed -i "s/^selected:$/&\n- htop/" "$HOME/.config/sh/selection.yaml" && printf "#!/bin/sh\n$HOME/.local/bin/comtrya \"\$@\"\nexit 1\n" > "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply && dpkg -s htop > /dev/null'
 step "its recipe is uninstalled" 'sed -i "/^selected:/,/^[a-z]/{/^- htop$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply && ! dpkg-query -W -f="\${Status}" htop 2>/dev/null | grep -q "ok installed"'
 step "ghostty and oprt.sh removed" '! dpkg-query -W -f="\${Status}" ghostty 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.local/bin/oprt.sh" && test -x "$HOME/.local/bin/apt-update.sh"'

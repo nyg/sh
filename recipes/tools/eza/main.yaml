@@ -1,5 +1,29 @@
 # yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
 version: 2
 actions:
+  - action: command.run
+    title: Look for eza in the apt packages
+    command: sh
+    args: [-c, 'if apt-cache show eza >/dev/null 2>&1; then echo apt; else echo github; fi']
+    register: source
   - action: package.install
     name: eza
+    where: registered.source.stdout == "apt"
+  - action: package.install
+    list: [ca-certificates, curl]
+    where: registered.source.stdout == "github"
+  - action: command.run
+    title: Download eza into ~/.local/bin
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        [ -x "$HOME/.local/bin/eza" ] && exit 0
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        curl -fsSL -o "$tmp/eza.tar.gz" "https://github.com/eza-community/eza/releases/latest/download/eza_$(uname -m)-unknown-linux-gnu.tar.gz"
+        tar -xzf "$tmp/eza.tar.gz" -C "$tmp"
+        mkdir -p "$HOME/.local/bin"
+        install -m 755 "$tmp/eza" "$HOME/.local/bin/eza"
+    where: registered.source.stdout == "github"

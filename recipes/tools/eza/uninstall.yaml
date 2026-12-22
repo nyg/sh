@@ -5,3 +5,7 @@ actions:
   - action: package.install
     name: eza
     state: absent
+  - action: command.run
+    title: Remove eza from ~/.local/bin
+    command: rm
+    args: [-f, "{{ user.home_dir }}/.local/bin/eza"]
