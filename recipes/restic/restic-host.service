@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up this machine with restic
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/restic/password
+ConditionPathExists=/etc/restic/paths
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restic-host backup
+Nice=10
+IOSchedulingClass=idle

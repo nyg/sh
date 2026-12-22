@@ -16,9 +16,20 @@ This downloads the repository to `~/.local/share/sh`, installs comtrya and `sh-s
 
 A recipe unselected after being applied is undone when it has an uninstall recipe, and stays installed otherwise.
 
-On a machine set up with the old layout, a clone in `~/.$USER-sh` with links into it, the first run replaces those links with copies and leaves the clone alone, so it can be deleted afterwards. The old scripts are at the `old-layout` tag.
+On a machine set up with the old layout, a clone in `~/.$USER-sh` with links into it, the first run replaces those links with copies and leaves the clone alone, so it can be deleted afterwards, except on a machine where `install/ssh-server.sh` ran: `/etc/ssh/sshd_config.d/custom.conf` is a link into it, to replace with a copy first. The old scripts are at the `old-layout` tag.
 
 A recipe that takes over files from another, like `bash` and `aliases` from the shell profile, is selected in a saved selection where that recipe was applied, so the files stay up to date. This happens once: unselected afterwards, it stays off.
+
+## Backup
+
+The `restic` recipe installs `restic-host` and a timer that runs `restic-host backup` every night around 02:00, as root. It does nothing until `/etc/restic` holds:
+
+* `env` with `RESTIC_REPOSITORY`, any repository restic supports,
+* `password`, the password that encrypts the repository: keep a copy elsewhere, nothing can be restored without it,
+* `paths`, the files and directories to save, one per line, and optionally `excludes`,
+* `before.d`, optional, executables to run first, for example to copy a database that is in use.
+
+`sudo restic-host init` creates the repository. Any other restic command works the same way, such as `sudo restic-host snapshots` or `sudo restic-host restore latest --target / --include /etc/wireguard`. Unselecting the recipe keeps `/etc/restic` and the repository.
 
 ## Layout
 

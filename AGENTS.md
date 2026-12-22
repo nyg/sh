@@ -20,6 +20,8 @@ Personal dotfiles and machine provisioning. `install.sh` downloads this reposito
 * comtrya logs what a command prints only when the command fails, so `apt.upgrade` and `brew.upgrade` write to `/dev/tty`.
 * A recipe installs a program only where the system does not ship it, and otherwise only configures it: bash ships everywhere, zsh and vim on macOS. Its uninstall recipe removes the configuration, and the program only where the recipe installed it. `tools.curl` has no uninstall recipe, because `sh-setup update` downloads with it.
 * `scripts` copies the picked scripts to `~/.local/bin` and keeps their names in `~/.local/state/sh/scripts`, so the next apply removes the ones unpicked since.
+* `restic` is generic: this repository is public, so the repository address, the paths and the password of a machine stay in its `/etc/restic`, never in the recipe. Its uninstall recipe keeps `/etc/restic`, which can hold the only copy of the password.
+* `file.copy` with `privileged: true` still checks for changes as the user, so it cannot compare a file that only root can read: install those with `install -m 600` in a privileged `command.run`.
 
 ## Shell initialization
 

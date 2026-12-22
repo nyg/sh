@@ -47,6 +47,10 @@
       note: terminal, .deb from mkasberg/ghostty-ubuntu (Homebrew cask on macOS)
       manifest: ghostty
       os: linux
+    - id: restic
+      note: nightly encrypted backup of the paths in /etc/restic, systemd timer
+      manifest: restic
+      os: linux
 - id: ssh
   label: SSH client
   note: config.d includes, 1Password agent on macOS
