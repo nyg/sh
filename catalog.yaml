@@ -50,9 +50,28 @@
   manifest: ssh
 - id: tools
   label: CLI tools
-  note: curl htop jq tree unzip
-  manifest: tools
   os: linux
+  children:
+    - id: curl
+      note: stays installed when unselected, sh-setup update needs it
+      manifest: tools.curl
+      from: tools
+    - id: htop
+      note: process viewer
+      manifest: tools.htop
+      from: tools
+    - id: jq
+      note: JSON processor
+      manifest: tools.jq
+      from: tools
+    - id: tree
+      note: directory listing
+      manifest: tools.tree
+      from: tools
+    - id: unzip
+      note: zip extraction
+      manifest: tools.unzip
+      from: tools
 - id: apt
   label: More apt packages
   manifest: apt

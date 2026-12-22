@@ -124,6 +124,7 @@ selected:
 - scripts.oprt.sh
 applied:
 - sh
+- tools
 EOF
 
 echo "Running steps, logs in $log_dir"
@@ -132,6 +133,7 @@ step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "scripts picked" 'test -x "$HOME/.local/bin/apt-update.sh" && test -x "$HOME/.local/bin/oprt.sh" && test ! -e "$HOME/.local/bin/h2shell.sh" && test ! -e "$HOME/.local/bin/get-ip6.sh"'
 step "ghostty" 'dpkg -s ghostty > /dev/null'
+step "cli tools carried over" 'dpkg -s curl htop jq tree unzip > /dev/null && for t in curl htop jq tree unzip; do sed -n "/^selected:/,/^[a-z]/p" "$HOME/.config/sh/selection.yaml" | grep -qx -- "- $t" || exit 1; done'
 step "split recipes selected" 'f="$HOME/.config/sh/selection.yaml" && grep -q "^known:" "$f" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- bash" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- aliases"'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
@@ -143,6 +145,8 @@ step "bash starts quietly" 'test -z "$(TERM=xterm-256color script -qec "bash -li
 step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/share/gnupg" && sh -lc "echo \$VIMINIT" | grep -q vimrc && sh -lc "echo \$EDITOR" | grep -qx vim && test ! -e "$HOME/.config/sh/rc.d/vimenv.sh"'
 step "bash reads rc.d" 'bash -lic "alias l gs && type mise" 2>/dev/null | grep -q "mise is a function" && ! bash -lic "alias hist" 2>/dev/null'
 step "unselect bash, vim, ghostty, oprt.sh" 'sed -i "/^selected:/,/^[a-z]/{/^- bash$/d;/^- vim$/d;/^- ghostty$/d;/^- scripts.oprt.sh$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
+step "unselect curl, htop and tree" 'sed -i "/^selected:/,/^[a-z]/{/^- curl$/d;/^- htop$/d;/^- tree$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
+step "htop and tree removed" '! dpkg-query -W -f="\${Status}\n" htop tree 2>/dev/null | grep -q "ok installed" && dpkg -s curl jq unzip > /dev/null'
 step "ghostty and oprt.sh removed" '! dpkg-query -W -f="\${Status}" ghostty 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.local/bin/oprt.sh" && test -x "$HOME/.local/bin/apt-update.sh"'
 step "bash config removed, bash kept" 'test ! -e "$HOME/.bashrc" && test ! -e "$HOME/.bash_profile" && test ! -e "$HOME/.inputrc" && test -e "$HOME/.local/state/bash/history" && dpkg -s bash bash-completion > /dev/null'
 step "vim and its config removed" '! dpkg-query -W -f="\${Status}" vim 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.config/vim" && test ! -e "$HOME/.config/sh/profile.d/30-vim.sh" && test -z "$(sh -lc "echo \$EDITOR")"'
