@@ -112,6 +112,7 @@ docker exec "$container" chown -R user /home/user/.local
 docker exec -i -u user "$container" sh -c 'mkdir -p "$HOME/.config/sh" && cat > "$HOME/.config/sh/selection.yaml"' <<'EOF'
 selected:
 - zsh
+- fonts
 - vim
 - git
 - ssh
@@ -133,6 +134,9 @@ step "sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "scripts picked" 'test -x "$HOME/.local/bin/apt-update.sh" && test -x "$HOME/.local/bin/oprt.sh" && test ! -e "$HOME/.local/bin/h2shell.sh" && test ! -e "$HOME/.local/bin/get-ip6.sh"'
 step "ghostty" 'dpkg -s ghostty > /dev/null'
+step "fonts" 'test "$(fc-list | grep -c "MesloLGS NF")" -eq 4 && for s in Regular Bold Italic "Bold Italic"; do test -s "$HOME/.local/share/fonts/MesloLGS NF $s.ttf" || exit 1; done'
+step "broken clone replaced" 'd="$HOME/.local/share/zsh/powerlevel10k" && find "$d" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && test ! -e "$d/powerlevel10k.zsh-theme" && $HOME/.local/bin/sh-setup apply && test -f "$d/powerlevel10k.zsh-theme"'
+step "killed comtrya reported" 'mkdir -p "$HOME/fake" && printf "#!/bin/sh\nkill -ILL \$\$\n" > "$HOME/fake/comtrya" && chmod +x "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply > "$HOME/fake/out" 2>&1 && grep "comtrya was killed by signal: 4" "$HOME/fake/out"'
 step "cli tools carried over" 'dpkg -s curl htop jq tree unzip > /dev/null && for t in curl htop jq tree unzip; do sed -n "/^selected:/,/^[a-z]/p" "$HOME/.config/sh/selection.yaml" | grep -qx -- "- $t" || exit 1; done'
 step "split recipes selected" 'f="$HOME/.config/sh/selection.yaml" && grep -q "^known:" "$f" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- bash" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- aliases"'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
