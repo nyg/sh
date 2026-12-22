@@ -56,6 +56,9 @@
       note: stays installed when unselected, sh-setup update needs it
       manifest: tools.curl
       from: tools
+    - id: eza
+      note: used by the l alias, needs Debian 13 or Ubuntu 24.04
+      manifest: tools.eza
     - id: htop
       note: process viewer
       manifest: tools.htop

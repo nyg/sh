@@ -128,6 +128,11 @@ fn apply(
     }
 
     println!("Applying {}{dry}\n", manifests.join(", "));
+    if !dry_run {
+        let new = manifests.iter().filter(|m| !applied.contains(m)).cloned();
+        *applied = applied.iter().cloned().chain(new).collect();
+        save(applied)?;
+    }
     if !system::run_comtrya(&config, None, dry_run)?.success() {
         return Ok(ExitCode::FAILURE);
     }

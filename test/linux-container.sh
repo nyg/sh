@@ -118,6 +118,7 @@ selected:
 - ssh
 - gpg
 - tools
+- eza
 - node
 - python
 - ghostty
@@ -138,6 +139,7 @@ step "fonts" 'test "$(fc-list | grep -c "MesloLGS NF")" -eq 4 && for s in Regula
 step "broken clone replaced" 'd="$HOME/.local/share/zsh/powerlevel10k" && find "$d" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && test ! -e "$d/powerlevel10k.zsh-theme" && $HOME/.local/bin/sh-setup apply && test -f "$d/powerlevel10k.zsh-theme"'
 step "killed comtrya reported" 'mkdir -p "$HOME/fake" && printf "#!/bin/sh\nkill -ILL \$\$\n" > "$HOME/fake/comtrya" && chmod +x "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply > "$HOME/fake/out" 2>&1 && grep "comtrya was killed by signal: 4" "$HOME/fake/out"'
 step "cli tools carried over" 'dpkg -s curl htop jq tree unzip > /dev/null && for t in curl htop jq tree unzip; do sed -n "/^selected:/,/^[a-z]/p" "$HOME/.config/sh/selection.yaml" | grep -qx -- "- $t" || exit 1; done'
+step "l uses eza" 'dpkg -s eza > /dev/null && bash -lic "alias l" 2>/dev/null | grep -q "eza -lagF" && zsh -lic "l /" | grep -q "usr/"'
 step "split recipes selected" 'f="$HOME/.config/sh/selection.yaml" && grep -q "^known:" "$f" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- bash" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- aliases"'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
@@ -149,8 +151,10 @@ step "bash starts quietly" 'test -z "$(TERM=xterm-256color script -qec "bash -li
 step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/share/gnupg" && sh -lc "echo \$VIMINIT" | grep -q vimrc && sh -lc "echo \$EDITOR" | grep -qx vim && test ! -e "$HOME/.config/sh/rc.d/vimenv.sh"'
 step "bash reads rc.d" 'bash -lic "alias l gs && type mise" 2>/dev/null | grep -q "mise is a function" && ! bash -lic "alias hist" 2>/dev/null'
 step "unselect bash, vim, ghostty, oprt.sh" 'sed -i "/^selected:/,/^[a-z]/{/^- bash$/d;/^- vim$/d;/^- ghostty$/d;/^- scripts.oprt.sh$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
-step "unselect curl, htop and tree" 'sed -i "/^selected:/,/^[a-z]/{/^- curl$/d;/^- htop$/d;/^- tree$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
-step "htop and tree removed" '! dpkg-query -W -f="\${Status}\n" htop tree 2>/dev/null | grep -q "ok installed" && dpkg -s curl jq unzip > /dev/null'
+step "unselect curl, eza, htop, tree" 'sed -i "/^selected:/,/^[a-z]/{/^- curl$/d;/^- eza$/d;/^- htop$/d;/^- tree$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
+step "eza, htop and tree removed" '! dpkg-query -W -f="\${Status}\n" eza htop tree 2>/dev/null | grep -q "ok installed" && dpkg -s curl jq unzip > /dev/null && zsh -lic "alias l" | grep -q "ls -AFl"'
+step "apply that fails midway" 'sed -i "s/^selected:$/&\n- htop/" "$HOME/.config/sh/selection.yaml" && printf "#!/bin/sh\n$HOME/.local/bin/comtrya \"\$@\"\nexit 1\n" > "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply && dpkg -s htop > /dev/null'
+step "its recipe is uninstalled" 'sed -i "/^selected:/,/^[a-z]/{/^- htop$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply && ! dpkg-query -W -f="\${Status}" htop 2>/dev/null | grep -q "ok installed"'
 step "ghostty and oprt.sh removed" '! dpkg-query -W -f="\${Status}" ghostty 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.local/bin/oprt.sh" && test -x "$HOME/.local/bin/apt-update.sh"'
 step "bash config removed, bash kept" 'test ! -e "$HOME/.bashrc" && test ! -e "$HOME/.bash_profile" && test ! -e "$HOME/.inputrc" && test -e "$HOME/.local/state/bash/history" && dpkg -s bash bash-completion > /dev/null'
 step "vim and its config removed" '! dpkg-query -W -f="\${Status}" vim 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.config/vim" && test ! -e "$HOME/.config/sh/profile.d/30-vim.sh" && test -z "$(sh -lc "echo \$EDITOR")"'
