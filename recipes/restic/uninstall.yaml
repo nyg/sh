@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: variables.remove == "restic"
+actions:
+  - action: command.run
+    title: Remove restic-host and its timer, keep /etc/restic
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        [ ! -e /etc/systemd/system/restic-host.timer ] || systemctl disable --now restic-host.timer
+        rm -f /etc/systemd/system/restic-host.service /etc/systemd/system/restic-host.timer /usr/local/sbin/restic-host
+        rm -rf /var/cache/restic
+        systemctl daemon-reload
+    privileged: true
+  - action: package.install
+    name: restic
+    state: absent

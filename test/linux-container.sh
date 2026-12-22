@@ -124,6 +124,7 @@ selected:
 - vim
 - git
 - gitdeck
+- restic
 - ssh
 - gpg
 - tools
@@ -147,6 +148,12 @@ step "second sh-setup apply" '$HOME/.local/bin/sh-setup apply'
 step "scripts picked" 'test -x "$HOME/.local/bin/portainer.sh" && test -x "$HOME/.local/bin/oprt.sh" && test ! -e "$HOME/.local/bin/h2shell.sh" && test ! -e "$HOME/.local/bin/apt-update.sh"'
 step "gitdeck" 'test -s "$HOME/.local/opt/gitdeck/dist/server.js" && grep -qx "systemctl --user restart gitdeck.service" /tmp/systemd.log'
 [ $ghostty -eq 0 ] || step "ghostty" 'dpkg -s ghostty > /dev/null'
+step "restic set up" 'sudo test -f /etc/restic/env && test "$(sudo stat -c %a /etc/restic)" = 700 && grep -qx "systemctl enable --now restic-host.timer" /tmp/systemd.log && ! sudo restic-host snapshots > "$HOME/out" 2>&1 && grep "Set RESTIC_REPOSITORY in /etc/restic/env" "$HOME/out"'
+step "restic backup" 'mkdir -p "$HOME/data/skipped" && echo one > "$HOME/data/file" && touch "$HOME/data/skipped/file" \
+    && sudo sh -c "echo RESTIC_REPOSITORY=/var/backups/restic > /etc/restic/env && echo secret > /etc/restic/password && echo $HOME/data > /etc/restic/paths && echo $HOME/data/skipped > /etc/restic/excludes && mkdir /etc/restic/before.d && printf \"#!/bin/sh\necho hook > $HOME/data/hook\n\" > /etc/restic/before.d/hook && chmod +x /etc/restic/before.d/hook" \
+    && sudo restic-host init && sudo restic-host backup && echo two > "$HOME/data/file" && sudo restic-host backup && sudo restic-host backup && sudo restic-host check && test "$(sudo restic-host snapshots --json | jq length)" -lt 3'
+step "restic restore" 'rm -rf "$HOME/data" && sudo restic-host restore latest --target / --include "$HOME/data" && grep -qx two "$HOME/data/file" && grep -qx hook "$HOME/data/hook" && test ! -e "$HOME/data/skipped" && test "$(stat -c %U "$HOME/data/file")" = user'
+step "restic hook that fails" 'sudo sh -c "printf \"#!/bin/sh\nexit 1\n\" > /etc/restic/before.d/hook" && ! sudo restic-host backup && test "$(sudo restic-host ls latest | grep -c "/data/file$")" -eq 1'
 step "fonts" 'test "$(fc-list | grep -c "MesloLGS NF")" -eq 4 && for s in Regular Bold Italic "Bold Italic"; do test -s "$HOME/.local/share/fonts/MesloLGS NF $s.ttf" || exit 1; done'
 step "broken clone replaced" 'd="$HOME/.local/share/zsh/powerlevel10k" && find "$d" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && test ! -e "$d/powerlevel10k.zsh-theme" && $HOME/.local/bin/sh-setup apply && test -f "$d/powerlevel10k.zsh-theme"'
 step "killed comtrya reported" 'mkdir -p "$HOME/fake" && printf "#!/bin/sh\nkill -ILL \$\$\n" > "$HOME/fake/comtrya" && chmod +x "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply > "$HOME/fake/out" 2>&1 && grep "comtrya was killed by signal: 4" "$HOME/fake/out"'
@@ -181,6 +188,7 @@ step "upgrade system packages" 'sudo touch /var/run/reboot-required && script -q
 step "upgrade of an unknown recipe" '! $HOME/.local/bin/sh-setup upgrade htop > "$HOME/out" 2>&1 && grep "no upgrade for htop here, choose from: apt, " "$HOME/out"'
 step "unselect bash, vim, ghostty, oprt.sh" 'sed -i "/^selected:/,/^[a-z]/{/^- bash$/d;/^- vim$/d;/^- ghostty$/d;/^- scripts.oprt.sh$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
 step "unselect curl, eza, htop, tree" 'sed -i "/^selected:/,/^[a-z]/{/^- curl$/d;/^- eza$/d;/^- htop$/d;/^- tree$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply'
+step "unselect restic" 'sed -i "/^selected:/,/^[a-z]/{/^- restic$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply && test ! -e /usr/local/sbin/restic-host && test ! -e /etc/systemd/system/restic-host.timer && sudo grep -qx secret /etc/restic/password && ! dpkg-query -W -f="\${Status}" restic 2>/dev/null | grep -q "ok installed"'
 step "eza, htop and tree removed" '! dpkg-query -W -f="\${Status}\n" eza htop tree 2>/dev/null | grep -q "ok installed" && test ! -e "$HOME/.local/bin/eza" && dpkg -s curl jq unzip > /dev/null && zsh -lic "alias l" | grep -q "ls -AFl"'
 step "apply that fails midway" 'sed -i "s/^selected:$/&\n- htop/" "$HOME/.config/sh/selection.yaml" && printf "#!/bin/sh\n$HOME/.local/bin/comtrya \"\$@\"\nexit 1\n" > "$HOME/fake/comtrya" && ! PATH="$HOME/fake:$PATH" $HOME/.local/bin/sh-setup apply && dpkg -s htop > /dev/null'
 step "its recipe is uninstalled" 'sed -i "/^selected:/,/^[a-z]/{/^- htop$/d}" "$HOME/.config/sh/selection.yaml" && $HOME/.local/bin/sh-setup apply && ! dpkg-query -W -f="\${Status}" htop 2>/dev/null | grep -q "ok installed"'

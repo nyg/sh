@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+version: 2
+where: os.name == "linux"
+actions:
+  - action: package.install
+    list: [openssh-client, restic]
+  - action: file.copy
+    from: ./restic-host
+    to: /usr/local/sbin/restic-host
+    chmod: 755
+    privileged: true
+  - action: file.copy
+    from: ./restic-host.service
+    to: /etc/systemd/system/restic-host.service
+    privileged: true
+  - action: file.copy
+    from: ./restic-host.timer
+    to: /etc/systemd/system/restic-host.timer
+    privileged: true
+  - action: command.run
+    title: Create /etc/restic, readable only by root
+    command: sh
+    args: [-c, 'install -d -m 700 /etc/restic && { [ -e /etc/restic/env ] || install -m 600 env.example /etc/restic/env; }']
+    dir: "{{ manifest.dir }}"
+    privileged: true
+  - action: command.run
+    command: systemctl
+    args: [daemon-reload]
+    privileged: true
+  - action: command.run
+    title: Back up every night
+    command: systemctl
+    args: [enable, --now, restic-host.timer]
+    privileged: true

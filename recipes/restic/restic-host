@@ -1,0 +1,56 @@
+#!/usr/bin/env sh
+
+set -eu
+
+dir=/etc/restic
+
+usage()
+{
+    cat >&2 <<USAGE
+Usage: restic-host backup
+       restic-host COMMAND [ARGUMENT]...
+
+backup runs the hooks in $dir/before.d, saves the paths listed in $dir/paths
+without those in $dir/excludes, then removes the old snapshots.
+
+Any other command goes to restic, with the repository in $dir/env and the
+password in $dir/password: init, snapshots, check, restore…
+USAGE
+    exit 1
+}
+
+backup()
+{
+    status=0
+
+    for hook in "$dir"/before.d/*
+    do
+        [ -x "$hook" ] || continue
+        "$hook" || { echo "$hook failed" >&2; status=1; }
+    done
+
+    set -- --files-from "$dir/paths"
+    [ ! -f "$dir/excludes" ] || set -- "$@" --exclude-file "$dir/excludes"
+
+    restic unlock || status=$?
+    restic backup --exclude-caches "$@" || status=$?
+    restic forget --host "$(uname -n)" --group-by host --keep-daily 7 --keep-weekly 5 --keep-monthly 12 --prune || status=$?
+
+    return $status
+}
+
+[ $# -ge 1 ] || usage
+[ "$(id -u)" -eq 0 ] || { echo "Run with sudo" >&2; exit 1; }
+
+set -a
+. "$dir/env"
+set +a
+
+[ -n "${RESTIC_REPOSITORY:-}" ] || { echo "Set RESTIC_REPOSITORY in $dir/env" >&2; exit 1; }
+export RESTIC_PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-$dir/password}"
+export RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-/var/cache/restic}"
+
+case $1 in
+    backup) [ $# -eq 1 ] || usage; backup ;;
+    *) exec restic "$@" ;;
+esac
