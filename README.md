@@ -20,6 +20,19 @@ On a machine set up with the old layout, a clone in `~/.$USER-sh` with links int
 
 A recipe that takes over files from another, like `bash` and `aliases` from the shell profile, is selected in a saved selection where that recipe was applied, so the files stay up to date. This happens once: unselected afterwards, it stays off.
 
+## Omarchy
+
+Run `omarchy update` before the first `sh-setup`, so that pacman finds the packages in the versions the mirror has. `sh-setup` hides what [Omarchy](https://omarchy.org) already covers: `curl`, `eza`, `jq`, `unzip` and the apt packages. Omarchy's own mise is used, and `omarchy update` keeps upgrading it with the system packages, so `sh-setup upgrade` offers neither.
+
+The recipes that would replace a file of Omarchy build on it instead, and their settings win over Omarchy's:
+
+* `bash` keeps Omarchy's prompt, history, aliases and functions, and loads the aliases of the other recipes after them. Lines added to `~/.bashrc` by hand are lost, as everywhere. Unselecting it puts back the `~/.bashrc` of a new Omarchy user.
+* `git` includes Omarchy's git config, and leaves the editor to `$EDITOR`.
+* `sh` loads `~/.profile` into the desktop session, from `~/.config/uwsm/env.d/50-sh`, so log out and in after the first apply.
+* `zsh` does not touch Omarchy's bash configuration, but Omarchy's aliases and functions only exist in bash.
+
+`omarchy reinstall configs` puts Omarchy's own files back, `sh-setup apply` then restores these.
+
 ## Backup
 
 The `restic` recipe installs `restic-host` and a timer that runs `restic-host backup` every night around 02:00, as root. It does nothing until `/etc/restic` holds:
@@ -39,7 +52,7 @@ The `restic` recipe installs `restic-host` and a timer that runs `restic-host ba
 * `recipes/<name>/uninstall.yaml` optional, undoes the recipe. It runs only when `sh-setup` passes `-D remove=<name>`, so it starts with `where: variables.remove == "<name>"`.
 * `recipes/<name>/upgrade.yaml` optional, upgrades what the recipe installed. It runs only when `sh-setup upgrade` passes `-D upgrade=<name>`, so it starts with `where: variables.upgrade == "<name>"`.
 * `setup` the source of `sh-setup`, in Rust with ratatui.
-* `test/linux-container.sh` applies a selection in a Debian container, `-m` first installs the old layout to check the migration. `test/macos-vm.sh` does the same in a Tart macOS VM, Homebrew included.
+* `test/linux-container.sh` applies a selection in a Debian container, or in an Arch one with Omarchy's packages when given `omarchy`. `-m` first installs the old layout to check the migration. `test/macos-vm.sh` does the same in a Tart macOS VM, Homebrew included.
 
 ## Releasing sh-setup
 

@@ -19,7 +19,8 @@ pub struct Item {
     pub default: bool,
     pub from: Option<String>,
     pub upgrade: Option<Upgrade>,
-    pub os: Option<String>,
+    #[serde(default)]
+    pub os: Vec<String>,
     #[serde(default)]
     pub values: Vec<String>,
     #[serde(default)]
@@ -32,6 +33,7 @@ pub struct Upgrade {
     pub label: Option<String>,
     pub note: Option<String>,
     pub always: bool,
+    pub os: Vec<String>,
 }
 
 #[derive(Debug, Default, Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -74,13 +76,13 @@ pub struct Tree {
 }
 
 impl Tree {
-    pub fn load(repo: &Path, os: &str) -> Result<Tree, String> {
+    pub fn load(repo: &Path, systems: &[&str]) -> Result<Tree, String> {
         let path = repo.join("catalog.yaml");
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let items: Vec<Item> =
             serde_norway::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let recipes = repo.join("recipes");
-        let mut tree = Tree::build(items, os, |manifest| {
+        let mut tree = Tree::build(items, systems, |manifest| {
             let file = manifest_file(&recipes, manifest)
                 .ok_or_else(|| format!("no manifest {manifest} in {}", recipes.display()))?;
             let text = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
@@ -98,6 +100,7 @@ impl Tree {
                 } else if node.upgrade.is_some() {
                     return Err(format!("catalog: {} has upgrade but no upgrade recipe", node.id));
                 }
+                node.upgrade.take_if(|u| !includes(&u.os, systems));
             }
         }
         Ok(tree)
@@ -105,7 +108,7 @@ impl Tree {
 
     pub fn build(
         items: Vec<Item>,
-        os: &str,
+        systems: &[&str],
         depends_of: impl Fn(&str) -> Result<Vec<String>, String>,
     ) -> Result<Tree, String> {
         let mut tree = Tree {
@@ -113,7 +116,7 @@ impl Tree {
             roots: Vec::new(),
         };
         for item in items {
-            if let Some(index) = tree.add(item, None, os)? {
+            if let Some(index) = tree.add(item, None, systems)? {
                 tree.roots.push(index);
             }
         }
@@ -143,8 +146,8 @@ impl Tree {
         Ok(tree)
     }
 
-    fn add(&mut self, item: Item, parent: Option<usize>, os: &str) -> Result<Option<usize>, String> {
-        if item.os.as_deref().is_some_and(|o| o != os) {
+    fn add(&mut self, item: Item, parent: Option<usize>, systems: &[&str]) -> Result<Option<usize>, String> {
+        if !includes(&item.os, systems) {
             return Ok(None);
         }
         let kind = match (&item.manifest, &item.value) {
@@ -199,7 +202,7 @@ impl Tree {
             self.nodes[p].children.push(index);
         }
         for child in item.children {
-            self.add(child, Some(index), os)?;
+            self.add(child, Some(index), systems)?;
         }
         for value in item.values {
             self.add(
@@ -208,7 +211,7 @@ impl Tree {
                     ..Item::default()
                 },
                 Some(index),
-                os,
+                systems,
             )?;
         }
         Ok(Some(index))
@@ -246,6 +249,10 @@ impl Tree {
             .filter(|&i| i != index && self.is_selectable(i))
             .collect()
     }
+}
+
+fn includes(os: &[String], systems: &[&str]) -> bool {
+    os.is_empty() || os.iter().any(|o| systems.contains(&o.as_str()))
 }
 
 pub fn manifest_file(recipes: &Path, name: &str) -> Option<PathBuf> {
@@ -299,12 +306,12 @@ mod tests {
     fn hides_items_of_another_os_and_names_values_after_their_parent() {
         // Given
         let items: Vec<Item> = serde_norway::from_str(
-            "- id: brew\n  manifest: brew\n  os: macos\n- id: tools\n  manifest: tools\n  variable: extra\n  values: [jq]\n",
+            "- id: brew\n  manifest: brew\n  os: [macos]\n- id: tools\n  manifest: tools\n  variable: extra\n  values: [jq]\n",
         )
         .unwrap();
 
         // When
-        let tree = Tree::build(items, "linux", |_| Ok(Vec::new())).unwrap();
+        let tree = Tree::build(items, &["linux"], |_| Ok(Vec::new())).unwrap();
 
         // Then
         let ids: Vec<&str> = tree.nodes.iter().map(|n| n.id.as_str()).collect();
@@ -317,11 +324,33 @@ mod tests {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
 
         // When
-        let trees = ["linux", "macos"].map(|os| Tree::load(repo, os));
+        let trees =
+            [&["linux", "debian"][..], &["linux", "omarchy"], &["macos"]].map(|s| Tree::load(repo, s));
 
         // Then
         for tree in trees {
             assert!(tree.unwrap().nodes.iter().any(|n| n.id == "zsh"));
         }
+    }
+
+    #[test]
+    fn leaves_to_omarchy_what_it_ships_and_upgrades() {
+        // Given
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+
+        // When
+        let [debian, omarchy] =
+            ["debian", "omarchy"].map(|distribution| Tree::load(repo, &["linux", distribution]).unwrap());
+
+        // Then
+        let ids = |tree: &Tree| tree.nodes.iter().map(|n| n.id.clone()).collect::<HashSet<_>>();
+        let mut hidden: Vec<String> = ids(&debian).difference(&ids(&omarchy)).cloned().collect();
+        hidden.retain(|id| !id.starts_with("apt."));
+        hidden.sort();
+        assert_eq!(hidden, ["apt", "curl", "eza", "jq", "unzip"]);
+        assert!(ids(&omarchy).is_subset(&ids(&debian)));
+        let upgraded = |tree: &Tree| tree.nodes.iter().any(|n| n.id == "mise" && n.upgrade.is_some());
+        assert!(upgraded(&debian));
+        assert!(!upgraded(&omarchy));
     }
 }

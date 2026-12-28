@@ -1,0 +1,21 @@
+# Aliases left from a first read of this file would expand in the names of the
+# functions Omarchy defines: `open` would become `xdg-open` and call itself.
+unalias -a
+
+# Omarchy's PATH, also for non-interactive shells
+[[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
+
+# If not running interactively, don't do anything else
+[[ $- != *i* ]] && return
+
+# Omarchy's prompt, history, completion, aliases and functions
+source "$OMARCHY_PATH/default/bash/rc"
+
+# source any file in ~/.config/sh/rc.d/
+for file in "${XDG_CONFIG_HOME:-$HOME/.config}"/sh/rc.d/*
+do
+    case ${file##*/} in
+        zsh*) continue ;;
+    esac
+    [ -r "$file" ] && . "$file"
+done

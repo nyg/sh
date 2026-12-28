@@ -14,6 +14,11 @@ actions:
   - action: file.copy
     from: ./bashrc
     to: "{{ user.home_dir }}/.bashrc"
+    where: variables.distribution != "omarchy"
+  - action: file.copy
+    from: ./bashrc-omarchy
+    to: "{{ user.home_dir }}/.bashrc"
+    where: variables.distribution == "omarchy"
   - action: file.copy
     from: ./inputrc
     to: "{{ user.home_dir }}/.inputrc"

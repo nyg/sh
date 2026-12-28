@@ -4,6 +4,10 @@ where: os.name == "linux"
 actions:
   - action: package.install
     list: [openssh-client, restic]
+    where: variables.distribution != "omarchy"
+  - action: package.install
+    list: [openssh, restic]
+    where: variables.distribution == "omarchy"
   - action: file.copy
     from: ./restic-host
     to: /usr/local/sbin/restic-host
