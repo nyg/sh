@@ -167,6 +167,7 @@ step "python follows .python-version" 'mkdir -p "$HOME/pv" && echo 3.14 > "$HOME
 step "login path" 'zsh -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
 step "bash login path" 'bash -lc "echo \$PATH" | grep -E "^$HOME/.local/share/mise/shims:$HOME/.local/bin:.*:/usr/sbin(:|$)"'
 step "bash starts quietly" 'test -z "$(TERM=xterm-256color script -qec "bash -lic :" /dev/null | tr -d "\r")"'
+step "no login message" 'test -f "$HOME/.hushlogin"'
 step "env in login sh" 'test "$(sh -lc "echo \$GNUPGHOME")" = "$HOME/.local/share/gnupg" && sh -lc "echo \$VIMINIT" | grep -q vimrc && sh -lc "echo \$EDITOR" | grep -qx vim && test ! -e "$HOME/.config/sh/rc.d/vimenv.sh"'
 step "bash reads rc.d" 'bash -lic "alias l gs && type mise" 2>/dev/null | grep -q "mise is a function" && ! bash -lic "alias hist" 2>/dev/null'
 step "go back to older versions" 'git -C "$HOME/.local/share/zsh/powerlevel10k" fetch -q --depth=2 \

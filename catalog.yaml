@@ -1,6 +1,6 @@
 - id: sh
   label: Shell profile
-  note: XDG directories, PATH, environment
+  note: XDG directories, PATH, environment, no login message
   manifest: sh
 - id: shell
   label: Shell
