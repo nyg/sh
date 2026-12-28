@@ -3,7 +3,7 @@ is_os() {
 }
 
 is_installed() {
-    command -v "$1" >/dev/null
+    command -v "$1" >/dev/null 2>&1
 }
 
 #
@@ -43,7 +43,10 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 alias p='echo -e "${PATH//:/\\n}"'
-alias diff='diff --color -y --suppress-common-lines'
+if diff --color "$HOME/.profile" "$HOME/.profile" >/dev/null 2>&1
+then
+    alias diff='diff --color -y --suppress-common-lines'
+fi
 alias x='exit'
 alias o='open .'
 alias grep='grep --color'
@@ -72,7 +75,7 @@ sha() {
 }
 
 # md5
-alias md5='md5sum'
+is_installed md5sum && alias md5='md5sum'
 
 # Base64
 alias b64='base64 <<< '

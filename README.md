@@ -20,6 +20,26 @@ On a machine set up with the old layout, a clone in `~/.$USER-sh` with links int
 
 A recipe that takes over files from another, like `bash` and `aliases` from the shell profile, is selected in a saved selection where that recipe was applied, so the files stay up to date. This happens once: unselected afterwards, it stays off.
 
+## macOS versions
+
+| macOS | Mac | What works |
+| --- | --- | --- |
+| 11 to 27 | Apple Silicon, or Intel up to 26 | `sh-setup` with every recipe. Homebrew supports only macOS 15 and later on Apple Silicon. Elsewhere it still runs, but often builds packages from source, and it plans to drop Intel and macOS 11 in September 2027 or later. |
+| 10.12.1 to 10.15 | Intel | The setup command above only copies configuration files, because Homebrew needs macOS 11. |
+| 10.4 to 10.12.0 | Intel or PowerPC | The same files, sent from another Mac: the system `curl` cannot download from GitHub, whose certificates these versions do not trust. |
+
+On macOS 10, `copy-config.sh` replaces comtrya and `sh-setup`. It copies the files of the `sh`, `bash`, `zsh`, `aliases` and `vim` recipes and installs nothing. `git` is left out because it is not part of these systems, `ssh` because its config needs OpenSSH 7.3, and powerlevel10k because it needs zsh 5.1. A file that was there before is kept in `~/.local/state/sh/backup`, the first time only.
+
+To send the files from a clone of this repository on another computer, then copy them all:
+
+```sh
+COPYFILE_DISABLE=1 tar --format ustar -cf - copy-config.sh recipes | ssh <old-mac> 'mkdir -p .local/share/sh && tar -xf - -C .local/share/sh && sh .local/share/sh/copy-config.sh'
+```
+
+Give `copy-config.sh` the names of recipes to copy only those, such as `copy-config.sh bash vim`. The files of `sh` always come with them. Run the same command again to update.
+
+`copy-config.sh` is tested with the bash, zsh and vim versions of macOS 10.4 to 10.12, built for Linux, not on every one of these systems.
+
 ## Omarchy
 
 Run `omarchy update` before the first `sh-setup`, so that pacman finds the packages in the versions the mirror has. `sh-setup` hides what [Omarchy](https://omarchy.org) already covers: `curl`, `eza`, `jq`, `unzip` and the apt packages. Omarchy's own mise is used, and `omarchy update` keeps upgrading it with the system packages, so `sh-setup upgrade` offers neither.
@@ -47,16 +67,17 @@ The `restic` recipe installs `restic-host` and a timer that runs `restic-host ba
 ## Layout
 
 * `install.sh` the one-liner above, which `sh-setup update` also runs with `SH_INSTALL_ONLY=1`. `SH_BRANCH`, `SH_SETUP_VERSION` (a release tag) and `SH_SETUP_BIN` (a local binary) override what it installs.
+* `copy-config.sh` copies configuration files on macOS 10, where comtrya and `sh-setup` are not used.
 * `catalog.yaml` the tree shown by `sh-setup`: labels, groups, package lists and version choices.
 * `recipes/<name>/main.yaml` one comtrya manifest per recipe, with its files next to it and the recipes it needs in `depends`.
 * `recipes/<name>/uninstall.yaml` optional, undoes the recipe. It runs only when `sh-setup` passes `-D remove=<name>`, so it starts with `where: variables.remove == "<name>"`.
 * `recipes/<name>/upgrade.yaml` optional, upgrades what the recipe installed. It runs only when `sh-setup upgrade` passes `-D upgrade=<name>`, so it starts with `where: variables.upgrade == "<name>"`.
 * `setup` the source of `sh-setup`, in Rust with ratatui.
-* `test/linux-container.sh` applies a selection in a Debian container, or in an Arch one with Omarchy's packages when given `omarchy`. `-m` first installs the old layout to check the migration. `test/macos-vm.sh` does the same in a Tart macOS VM, Homebrew included.
+* `test/linux-container.sh` applies a selection in a Debian container, or in an Arch one with Omarchy's packages when given `omarchy`. `-m` first installs the old layout to check the migration. `test/macos-vm.sh` does the same in a Tart macOS VM, Homebrew included. `test/old-shells` checks `copy-config.sh` and the files it copies in the shells of old macOS versions.
 
 ## Releasing sh-setup
 
-Bump `version` in `setup/Cargo.toml`, merge it, then run the Release workflow on `master`. It publishes `sh-setup-v<version>` with a binary for Linux on x86_64 and arm64 and for macOS on Apple Silicon, and `install.sh` installs the latest release.
+Bump `version` in `setup/Cargo.toml`, merge it, then run the Release workflow on `master`. It publishes `sh-setup-v<version>` with binaries for Linux and macOS, both on x86_64 and arm64, and `install.sh` installs the latest release.
 
 ## Other machines
 

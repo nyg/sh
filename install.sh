@@ -7,9 +7,15 @@ main() {
     comtrya_version=${COMTRYA_VERSION:-v0.13.0}
     repo_dir=${XDG_DATA_HOME:-$HOME/.local/share}/sh
     bin_dir=$HOME/.local/bin
+    copy_only=0
 
     case "$(uname -s)" in
-        Darwin) setup_os=apple-darwin comtrya_os=apple-darwin ;;
+        Darwin)
+            setup_os=apple-darwin comtrya_os=apple-darwin
+            case "$(sw_vers -productVersion)" in
+                10.*) copy_only=1 ;;
+            esac
+            ;;
         Linux) setup_os=unknown-linux-musl comtrya_os=unknown-linux-gnu ;;
         *) fail "unsupported system: $(uname -s)" ;;
     esac
@@ -29,6 +35,12 @@ main() {
     tar -xzf "$tmp/sh.tar.gz" -C "$tmp/sh" --strip-components 1
     rm -rf "$repo_dir"
     mv "$tmp/sh" "$repo_dir"
+
+    if [ $copy_only -eq 1 ]; then
+        echo "Homebrew needs macOS 11, so only the configuration files are copied"
+        sh "$repo_dir/copy-config.sh" "$@"
+        return
+    fi
 
     if [ "$("$bin_dir/comtrya" version 2>/dev/null)" != "${comtrya_version#v}" ]; then
         echo "Installing comtrya $comtrya_version to $bin_dir"
