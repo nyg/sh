@@ -18,7 +18,7 @@ jobs:
   release:
     permissions:
       contents: write
-    uses: nyg/workflows/.github/workflows/rust-release.yml@306e9447e823b31481a414ecf1c8253d739c9ee3 # v1.6.0
+    uses: nyg/workflows/.github/workflows/rust-release.yml@2f1f82c3a21ce6c6afd63121b1cc44ddde7cb12c # v1.7.0
     with:
       package: sh-setup
       working-directory: setup

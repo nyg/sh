@@ -14,6 +14,7 @@ Personal dotfiles and machine provisioning. `install.sh` downloads this reposito
 * `file.copy` writes through symlinks.
 * Download with `git` and `curl` in a `command.run`, not with `git.clone` and `file.download`: comtrya 0.13.0 crashes on its own HTTPS downloads on CPUs as old as a Core 2 Duo, and a clone that crashes leaves a directory that `git.clone` then skips. Test for a file of the clone, not for its directory.
 * comtrya's own Homebrew bootstrap is broken, so the `brew` recipe installs Homebrew and the recipes that install packages on macOS depend on it. comtrya has no default package provider on Raspberry Pi OS nor on Omarchy, so `sh-setup` writes `package_provider`: `apt` or `pacman`.
+* Homebrew refuses macOS older than 11, so `install.sh` runs `copy-config.sh` on macOS 10 instead of installing comtrya and `sh-setup`. It repeats what the `sh`, `bash`, `zsh`, `aliases` and `vim` recipes copy: a file added to one of them goes in `copy-config.sh` too, or in the exceptions of `test/old-shells/check.sh`.
 * Commands run with a minimal `PATH`: give `command.run` an `env` `PATH` with `~/.local/bin`, mise's shims and Homebrew when it needs them.
 * An uninstall recipe starts with `where: variables.remove == "<name>"`: `sh-setup` runs it with `-D remove=<name>`, and the guard keeps it from running when comtrya runs every manifest in the directory.
 * `sh-setup apply` installs what is missing and configures it, `sh-setup upgrade` moves versions: `main.yaml` must not upgrade or rebuild what is there. `ghostty` is the exception, its version is in the recipe.
@@ -30,7 +31,7 @@ Personal dotfiles and machine provisioning. `install.sh` downloads this reposito
 * `recipes/sh/profile`, copied to `~/.profile`, is read by login shells: environment only, nothing specific to one shell, it sources `~/.config/sh/profile.d/*`, numbered, mainly `PATH` entries through `add_to_path`. Each shell recipe sources it from its own login file: `~/.bash_profile` for bash, `.zprofile` for zsh.
 * `~/.config/sh/rc.d/*` is sourced by interactive bash and zsh, from the rc files of the `bash` and `zsh` recipes; bash skips the `zsh*` files. A recipe that wires a tool into the shell copies a `profile.sh` into `profile.d` and an `rc.sh` into `rc.d`, the tool's aliases included. Aliases of tools that no recipe installs go in the `aliases` recipe.
 * mise is split along that line: its shims go on `PATH` in `profile.d`, so services, hooks and GUI applications find `node` or `python`, and `mise activate` runs in `rc.d`.
-* Everything sourced from `profile.d` and `rc.d` must be POSIX and work in dash, bash and zsh. Shell-specific syntax belongs in the `bash` or `zsh` recipe's files.
+* Everything sourced from `profile.d` and `rc.d` must be POSIX and work in dash, bash and zsh, back to the bash 2.05b and zsh 4.2.3 of Mac OS X 10.4. The files of the `bash`, `zsh` and `vim` recipes must load without a message in those versions too, vim 6.2 included. Shell-specific syntax belongs in the `bash` or `zsh` recipe's files.
 * The profile exports the XDG base directories with a `${VAR:-default}` fallback, so an inherited value wins, then the per-tool variables, alphabetically. Directories that tools do not create themselves are created by the `sh` recipe.
 
 ## sh-setup
@@ -46,7 +47,7 @@ cargo test
 
 ## Tests
 
-`test/linux-container.sh [-m] [-p platform] [image]` builds `sh-setup` for Linux in Docker, applies a selection in a Debian container and checks the result; `-m` first sets up the old layout from the `old-layout` tag to check the migration. Run it with `debian:12` as well for `tools.eza`, which downloads eza's GitHub build where apt has no package, and with `omarchy` for an Arch container with Omarchy's settings, shell, git config and mise but not its desktop. `test/macos-vm.sh [base-vm]` does the same in a clone of a Tart macOS VM. Both write logs to `test/logs`. Under QEMU emulation of another architecture, `sh-setup`'s list cannot open the terminal and long git clones can crash, so test each architecture on its own hardware.
+`test/linux-container.sh [-m] [-p platform] [image]` builds `sh-setup` for Linux in Docker, applies a selection in a Debian container and checks the result; `-m` first sets up the old layout from the `old-layout` tag to check the migration. Run it with `debian:12` as well for `tools.eza`, which downloads eza's GitHub build where apt has no package, and with `omarchy` for an Arch container with Omarchy's settings, shell, git config and mise but not its desktop. `test/macos-vm.sh [base-vm]` does the same in a clone of a Tart macOS VM. `docker build -t sh-old-shells -f test/old-shells/Dockerfile .` then `docker run --rm sh-old-shells` runs `copy-config.sh` and opens the files it copies in the bash, zsh and vim versions of macOS 10.4 to 10.12. The first two write logs to `test/logs`. Under QEMU emulation of another architecture, `sh-setup`'s list cannot open the terminal and long git clones can crash, so test each architecture on its own hardware.
 
 ## Commits
 
