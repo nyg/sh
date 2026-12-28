@@ -199,7 +199,7 @@ fn run() -> Result<ExitCode, String> {
     }
     let repo = args.repo.unwrap_or_else(system::default_repo);
     let repo = fs::canonicalize(&repo).map_err(|e| format!("{}: {e}", repo.display()))?;
-    let tree = Tree::load(&repo, env::consts::OS)?;
+    let tree = Tree::load(&repo, &system::systems())?;
     let saved = system::load_selection(&system::selection_file())?;
     let selection = match &saved {
         Some(saved) => Selection::from_saved(&tree, saved),

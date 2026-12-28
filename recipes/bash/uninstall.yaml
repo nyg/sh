@@ -6,3 +6,8 @@ actions:
     title: Remove the bash configuration, keeping bash and its history
     command: sh
     args: [-c, 'rm -f "$HOME/.bash_profile" "$HOME/.bashrc" "$HOME/.inputrc"']
+  - action: command.run
+    title: Put back the bash configuration Omarchy gives a new user
+    command: sh
+    args: [-c, 'cp /etc/skel/.bash_profile /etc/skel/.bashrc "$HOME"']
+    where: variables.distribution == "omarchy"

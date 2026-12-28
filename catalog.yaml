@@ -41,31 +41,33 @@
     - id: gitdeck
       note: web dashboard of git repositories, systemd user service
       manifest: gitdeck
-      os: linux
+      os: [linux]
     - id: ghostty
       label: Ghostty
-      note: terminal, .deb from mkasberg/ghostty-ubuntu (Homebrew cask on macOS)
+      note: terminal, .deb from mkasberg/ghostty-ubuntu on Debian (Homebrew cask on macOS)
       manifest: ghostty
-      os: linux
+      os: [linux]
     - id: restic
       note: nightly encrypted backup of the paths in /etc/restic, systemd timer
       manifest: restic
-      os: linux
+      os: [linux]
 - id: ssh
   label: SSH client
   note: config.d includes, 1Password agent on macOS
   manifest: ssh
 - id: tools
   label: CLI tools
-  os: linux
+  os: [linux]
   children:
     - id: curl
       note: stays installed when unselected, sh-setup update needs it
       manifest: tools.curl
       from: tools
+      os: [debian]
     - id: eza
       note: used by the l alias
       manifest: tools.eza
+      os: [debian]
     - id: htop
       note: process viewer
       manifest: tools.htop
@@ -74,6 +76,7 @@
       note: JSON processor
       manifest: tools.jq
       from: tools
+      os: [debian]
     - id: tree
       note: directory listing
       manifest: tools.tree
@@ -82,10 +85,11 @@
       note: zip extraction
       manifest: tools.unzip
       from: tools
+      os: [debian]
 - id: apt
   label: More apt packages
   manifest: apt
-  os: linux
+  os: [debian]
   upgrade:
     label: System packages
     note: apt-get update, full-upgrade, autoremove and clean, says if a reboot is needed
@@ -106,7 +110,7 @@
   manifest: brew
   upgrade:
     note: brew update, upgrade and cleanup
-  os: macos
+  os: [macos]
   children:
     - id: brew-formulae
       label: Formulae
@@ -224,10 +228,12 @@
   label: Colima and Docker
   note: docker, buildx, compose, aliases, ports forwarded to localhost
   manifest: colima
-  os: macos
+  os: [macos]
 - id: mise
   note: runtime version manager
   manifest: mise
+  upgrade:
+    os: [macos, debian]
   children:
     - id: node
       label: Node.js
@@ -267,4 +273,4 @@
       note: starts the Portainer container, or recreates it from the latest image
     - value: y2s.sh
       note: downloads a video's audio with yt-dlp into Music
-      os: macos
+      os: [macos]

@@ -1,3 +1,8 @@
+{% if variables.distribution | default(value="") == "omarchy" -%}
+[include]
+    path = /usr/share/omarchy/config/git/config
+
+{% endif -%}
 [advice]
     detachedHead = false
 
@@ -10,7 +15,9 @@
 
 [core]
     precomposeUnicode = false
+{%- if variables.distribution | default(value="") != "omarchy" %}
     editor = vim
+{%- endif %}
     excludesFile = ~/.config/git/global-ignore
 
 [diff]

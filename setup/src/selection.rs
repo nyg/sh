@@ -274,7 +274,7 @@ mod tests {
 
     fn tree() -> Tree {
         let items: Vec<Item> = serde_norway::from_str(CATALOG).unwrap();
-        Tree::build(items, "linux", |m| {
+        Tree::build(items, &["linux"], |m| {
             Ok(match m {
                 "gitdeck" => vec!["git".into(), "node".into()],
                 "node" | "java" => vec!["mise".into()],

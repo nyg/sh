@@ -56,16 +56,38 @@ pub fn save_selection(path: &Path, saved: &Saved) -> Result<(), String> {
 struct ComtryaConfig<'a> {
     manifest_paths: Vec<String>,
     default_manifests: &'a [String],
-    variables: &'a BTreeMap<String, String>,
+    variables: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     package_provider: Option<&'static str>,
     disable_update_check: bool,
 }
 
-fn package_provider() -> Option<&'static str> {
-    let apt = env::var_os("PATH")
-        .is_some_and(|paths| env::split_paths(&paths).any(|dir| dir.join("apt-get").is_file()));
-    (cfg!(target_os = "linux") && apt).then_some("apt")
+fn on_path(program: &str) -> bool {
+    env::var_os("PATH").is_some_and(|paths| env::split_paths(&paths).any(|dir| dir.join(program).is_file()))
+}
+
+fn distribution() -> Option<&'static str> {
+    if !cfg!(target_os = "linux") {
+        None
+    } else if on_path("apt-get") {
+        Some("debian")
+    } else if on_path("pacman") && Path::new("/usr/share/omarchy").is_dir() {
+        Some("omarchy")
+    } else {
+        None
+    }
+}
+
+pub fn systems() -> Vec<&'static str> {
+    [env::consts::OS].into_iter().chain(distribution()).collect()
+}
+
+fn package_provider(distribution: &str) -> Option<&'static str> {
+    match distribution {
+        "debian" => Some("apt"),
+        "omarchy" => Some("pacman"),
+        _ => None,
+    }
 }
 
 pub fn write_comtrya_config(
@@ -82,11 +104,14 @@ pub fn write_comtrya_config(
         fs::rename(path, &moved).map_err(|e| format!("{}: {e}", path.display()))?;
         backup = Some(moved);
     }
+    let distribution = distribution();
+    let mut variables = variables.clone();
+    variables.extend(distribution.map(|d| ("distribution".into(), d.into())));
     let config = ComtryaConfig {
         manifest_paths: vec![recipes.display().to_string()],
         default_manifests: manifests,
         variables,
-        package_provider: package_provider(),
+        package_provider: distribution.and_then(package_provider),
         disable_update_check: true,
     };
     let text = serde_norway::to_string(&config).map_err(|e| e.to_string())?;

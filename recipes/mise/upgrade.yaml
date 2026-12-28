@@ -10,4 +10,4 @@ actions:
     title: mise self-update
     command: "{{ user.home_dir }}/.local/bin/mise"
     args: [self-update, --yes]
-    where: os.name == "linux"
+    where: variables.distribution == "debian"
