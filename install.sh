@@ -64,7 +64,10 @@ main() {
         return
     fi
 
-    if (exec </dev/tty) 2>/dev/null; then
+    if [ "$setup_os" = apple-darwin ] && [ -t 1 ]; then
+        # sh-setup waits for keys with kqueue, which refuses /dev/tty on macOS
+        "$bin_dir/sh-setup" --repo "$repo_dir" "$@" <&1
+    elif (exec </dev/tty) 2>/dev/null; then
         "$bin_dir/sh-setup" --repo "$repo_dir" "$@" </dev/tty
     else
         "$bin_dir/sh-setup" --repo "$repo_dir" "$@"
