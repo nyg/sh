@@ -24,6 +24,9 @@ actions:
     from: ./profile
     to: "{{ user.home_dir }}/.profile"
   - action: file.copy
+    from: ./hushlogin
+    to: "{{ user.home_dir }}/.hushlogin"
+  - action: file.copy
     from: ./profile.d/01-local-path.sh
     to: "{{ user.home_dir }}/.config/sh/profile.d/01-local-path.sh"
   - action: file.copy
