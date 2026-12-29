@@ -250,6 +250,11 @@ then
 fi
 
 branch=$(git -C "$repo_dir" rev-parse --abbrev-ref HEAD)
+if ! curl -fsSIL -o /dev/null "https://github.com/nyg/sh/archive/refs/heads/$branch.tar.gz" 2> /dev/null
+then
+    echo "$branch is not on GitHub, sh-setup update uses master"
+    branch=master
+fi
 step "sh-setup update" "SH_BRANCH=$branch \$HOME/.local/bin/sh-setup update && test -f \$HOME/.local/share/sh/install.sh && \$HOME/.local/bin/sh-setup --help >/dev/null"
 
 echo
