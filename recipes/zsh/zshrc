@@ -1,6 +1,8 @@
 #
 # powerlevel10k theme
 P10K_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/powerlevel10k"
+autoload -Uz is-at-least
+is-at-least 5.1 || P10K_DIR=
 [ -d "$P10K_DIR" ] && . "$ZDOTDIR/p10k/instant-prompt.zsh"
 
 #

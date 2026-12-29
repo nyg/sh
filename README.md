@@ -32,17 +32,35 @@ A recipe that takes over files from another, like `bash` and `aliases` from the 
 
 Homebrew's installer refuses Intel Macs since September 2026, and Homebrew no longer builds packages for them. From macOS 14, the `brew` recipe therefore installs Intelbrew, a fork of Homebrew that builds the most used packages for Intel. One person maintains it, and its packages are that person's builds. The download is about 1.5 GB, and 620 MB more with casks. The settings that select the fork are in `/usr/local/etc/homebrew/brew.env`. An Intel Mac that already has Homebrew keeps it as it is.
 
-On macOS 10, `copy-config.sh` replaces comtrya and `sh-setup`. It copies the files of the `sh`, `bash`, `zsh`, `aliases` and `vim` recipes and installs nothing. `git` is left out because it is not part of these systems, `ssh` because its config needs OpenSSH 7.3, and powerlevel10k because it needs zsh 5.1. A file that was there before is kept in `~/.local/state/sh/backup`, the first time only.
+On macOS 10, `copy-config.sh` replaces comtrya and `sh-setup`. It copies the files of the `sh`, `bash`, `zsh`, `aliases` and `vim` recipes and installs nothing. The files of `git` and powerlevel10k come with them only where the ports system below installed `git` and zsh, because these systems have no `git` and powerlevel10k needs zsh 5.1. `ssh` is left out because its config needs OpenSSH 7.3. A file that was there before is kept in `~/.local/state/sh/backup`, the first time only.
 
 To send the files from a clone of this repository on another computer, then copy them all:
 
 ```sh
-COPYFILE_DISABLE=1 tar --format ustar -cf - copy-config.sh recipes | ssh <old-mac> 'mkdir -p .local/share/sh && tar -xf - -C .local/share/sh && sh .local/share/sh/copy-config.sh'
+COPYFILE_DISABLE=1 tar --format ustar -cf - copy-config.sh install-ports.sh recipes | ssh <old-mac> 'mkdir -p .local/share/sh && tar -xf - -C .local/share/sh && sh .local/share/sh/copy-config.sh'
 ```
 
 Give `copy-config.sh` the names of recipes to copy only those, such as `copy-config.sh bash vim`. The files of `sh` always come with them. Run the same command again to update.
 
-`copy-config.sh` is tested with the bash, zsh and vim versions of macOS 10.4 to 10.12, built for Linux, not on every one of these systems.
+`copy-config.sh` is tested with the bash, zsh and vim versions of macOS 10.4 to 10.12, built for Linux. Of these systems themselves, only 10.6.8 is tested, on an iMac G5.
+
+### Packages on PowerPC Macs
+
+Homebrew does not run on these systems, so packages come from a fork of MacPorts, installed once by hand:
+
+* 10.6 and 10.5: [PowerPC Ports](https://powerpc-ports.org/installation.html), which has ready-made packages for both and needs Xcode's command-line tools: Xcode 3.1.4 on 10.5, and on the community build of 10.6 its own [Developer Tools package](https://forums.macrumors.com/threads/10-6-snow-leopard-powerpc-development.2439769/), without Xcode. On 10.5 its guide's `archive_sites.conf` and key are needed for the 32-bit packages, on 10.6 the installer sets them.
+* 10.4: [TigerPorts](http://tigerports.su), which needs Xcode 2.5 and compiles most packages.
+
+Then, on the old Mac:
+
+```sh
+sh .local/share/sh/install-ports.sh
+sh .local/share/sh/copy-config.sh
+```
+
+`install-ports.sh` installs `git`, `zsh`, `bat`, `jless`, `jq` and `tree`, or the packages given as arguments. It updates the ports tree at most once a week, which takes ten minutes on a G5, and never compiles: the errors name each package, or package it depends on, that has no ready-made build. For a Perl module that `git` needs (`p5.34-…`), `sudo port install <module>` builds it in a minute, then run the script again. Compiling other packages can download or build a whole GCC, which can take very long. `bat` and `jless` are ready-made only for 10.6. There is no `eza`, `duf` or mise for PowerPC.
+
+To use the new zsh as the login shell, add `/opt/local/bin/zsh` to `/etc/shells`, then run `chsh -s /opt/local/bin/zsh`.
 
 ## Omarchy
 
@@ -72,6 +90,7 @@ The `restic` recipe installs `restic-host` and a timer that runs `restic-host ba
 
 * `install.sh` the one-liner above, which `sh-setup update` also runs with `SH_INSTALL_ONLY=1`. `SH_BRANCH`, `SH_SETUP_VERSION` (a release tag) and `SH_SETUP_BIN` (a local binary) override what it installs.
 * `copy-config.sh` copies configuration files on macOS 10, where comtrya and `sh-setup` are not used.
+* `install-ports.sh` installs packages on PowerPC Macs that have a MacPorts fork.
 * `catalog.yaml` the tree shown by `sh-setup`: labels, groups, package lists and version choices.
 * `recipes/<name>/main.yaml` one comtrya manifest per recipe, with its files next to it and the recipes it needs in `depends`.
 * `recipes/<name>/uninstall.yaml` optional, undoes the recipe. It runs only when `sh-setup` passes `-D remove=<name>`, so it starts with `where: variables.remove == "<name>"`.

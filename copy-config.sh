@@ -3,15 +3,19 @@ set -eu
 
 recipes=$(cd "$(dirname "$0")" && pwd)/recipes
 backup=$HOME/.local/state/sh/backup
+ports=/opt/local/bin
 
 usage() {
-    echo "Usage: $0 [sh | bash | zsh | aliases | vim]..." >&2
+    echo "Usage: $0 [sh | bash | zsh | aliases | vim | git]..." >&2
     echo "Copies the configuration of the given recipes, or of all of them." >&2
     exit 1
 }
 
 copy() {
-    from=$recipes/$1
+    case $1 in
+        /*) from=$1 ;;
+        *) from=$recipes/$1 ;;
+    esac
     to=$HOME/$2
     if [ ! -h "$to" ] && cmp -s "$from" "$to"; then
         return
@@ -33,6 +37,7 @@ copy_sh() {
     copy sh/profile .profile
     copy sh/hushlogin .hushlogin
     copy sh/profile.d/01-local-path.sh .config/sh/profile.d/01-local-path.sh
+    copy sh/profile.d/10-ports.sh .config/sh/profile.d/10-ports.sh
 }
 
 copy_bash() {
@@ -51,6 +56,11 @@ copy_zsh() {
     copy zsh/p10k/instant-prompt.zsh .config/zsh/p10k/instant-prompt.zsh
     copy zsh/p10k/prompt-lean.zsh .config/zsh/p10k/prompt-lean.zsh
     copy zsh/zsh-aliases.sh .config/sh/rc.d/zsh-aliases.sh
+    p10k=$HOME/.local/share/zsh/powerlevel10k
+    if [ -x $ports/zsh ] && [ -x $ports/git ] && [ ! -f "$p10k/powerlevel10k.zsh-theme" ]; then
+        rm -rf "$p10k"
+        $ports/git clone -q --depth=1 https://github.com/romkatv/powerlevel10k.git "$p10k"
+    fi
 }
 
 copy_aliases() {
@@ -63,11 +73,25 @@ copy_vim() {
     copy vim/profile.sh .config/sh/profile.d/30-vim.sh
 }
 
-[ $# -gt 0 ] || set -- bash zsh aliases vim
+copy_git() {
+    rendered=$HOME/.local/state/sh/git-config
+    mkdir -p "$HOME/.local/state/sh"
+    sed -e '/{%.*== "omarchy"/,/{%.*endif/d' -e '/{%.*registered/,/{%.*endif/d' -e '/{%/d' \
+        -e 's/{{.*value="\([^"]*\)".*}}/\1/' "$recipes/git/config" > "$rendered"
+    copy "$rendered" .config/git/config
+    rm "$rendered"
+    copy git/global-ignore .config/git/global-ignore
+    copy git/rc.sh .config/sh/rc.d/git.sh
+}
+
+if [ $# -eq 0 ]; then
+    set -- bash zsh aliases vim
+    [ ! -x $ports/git ] || set -- "$@" git
+fi
 
 for recipe; do
     case $recipe in
-        sh | bash | zsh | aliases | vim) ;;
+        sh | bash | zsh | aliases | vim | git) ;;
         *) usage ;;
     esac
 done

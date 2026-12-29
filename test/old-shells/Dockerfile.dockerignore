@@ -1,4 +1,5 @@
 *
 !copy-config.sh
+!install-ports.sh
 !recipes
 !test/old-shells

@@ -62,7 +62,58 @@ copies_one_recipe()
 refuses_an_unknown_recipe()
 {
     new_home
-    ! "$1" $repo/copy-config.sh vim git && test -z "$(ls -A "$HOME")"
+    ! "$1" $repo/copy-config.sh vim node && test -z "$(ls -A "$HOME")"
+}
+
+with_ports()
+{
+    new_home
+    sed "s|/opt/local|$work/ports|" $repo/$2 > "$HOME/$2"
+    ln -s $repo/recipes "$HOME/recipes"
+    : > "$work/calls"
+    PATH=$work/fake:$PATH "$1" "$HOME/$2"
+}
+
+copies_the_git_config()
+{
+    with_ports "$1" copy-config.sh || return 1
+    config=$HOME/.config/git/config
+    grep -x '    name = nyg' "$config" && grep -x '    editor = vim' "$config" && ! grep -E '[{][{%]|omarchy|credential' "$config" || return 1
+    test -f "$HOME/.config/sh/rc.d/git.sh" && test ! -e "$HOME/.local/state/sh/git-config"
+}
+
+clones_powerlevel10k_once()
+{
+    "$1" "$HOME/copy-config.sh" && test "$(grep -c '^git clone .*/powerlevel10k$' "$work/calls")" -eq 1
+}
+
+installs_ports()
+{
+    with_ports "$1" install-ports.sh > "$work/output" 2>&1 && return 1
+    grep -x 'Not installed: bat' "$work/output" || return 1
+    echo "port sync" > "$work/expected-calls"
+    for package in git zsh bat jless jq tree
+    do
+        echo "port -bN install $package"
+    done >> "$work/expected-calls"
+    diff "$work/expected-calls" "$work/calls" || return 1
+    PATH=$work/fake:$PATH "$1" "$HOME/install-ports.sh" git && test "$(grep -c '^port sync$' "$work/calls")" -eq 1
+}
+
+needs_the_ports_system()
+{
+    ! "$1" $repo/install-ports.sh git
+}
+
+skips_powerlevel10k()
+{
+    theme=$HOME/.local/share/zsh/powerlevel10k
+    mkdir -p "$theme"
+    echo 'echo powerlevel10k was loaded' > "$theme/powerlevel10k.zsh-theme"
+    opens_without_a_message "$1"
+    result=$?
+    rm -r "$theme"
+    return $result
 }
 
 in_terminal()
@@ -106,6 +157,24 @@ echo $EDITOR
 alias l
 alias | grep -E '^(alias )?(cat|diff|md5|mvn)='
 EOF
+
+# A ports system without a ready-made bat, and a git that only clones.
+mkdir -p "$work/ports/bin" "$work/fake"
+cat > "$work/ports/bin/port" <<EOF
+#!/bin/sh
+echo "port \$*" >> "$work/calls"
+[ "\$3" != bat ]
+EOF
+cat > "$work/ports/bin/git" <<EOF
+#!/bin/sh
+echo "git \$*" >> "$work/calls"
+for directory; do :; done
+mkdir -p "\$directory" && touch "\$directory/powerlevel10k.zsh-theme"
+EOF
+printf '#!/bin/sh\nexec "$@"\n' > "$work/fake/sudo"
+touch "$work/ports/bin/zsh"
+chmod +x "$work/ports/bin/port" "$work/ports/bin/git" "$work/ports/bin/zsh" "$work/fake/sudo"
+
 printf "vim\nl='ls -FAGlh'\n" > "$work/expected"
 
 for bash in bash-2.05b bash-3.2
@@ -117,6 +186,10 @@ do
     step "$bash copies nothing twice" copies_nothing_twice "$work/$bash/sh"
     step "$bash copies one recipe" copies_one_recipe "$work/$bash/sh"
     step "$bash refuses an unknown recipe" refuses_an_unknown_recipe "$work/$bash/sh"
+    step "$bash copies the git config" copies_the_git_config "$work/$bash/sh"
+    step "$bash clones powerlevel10k once" clones_powerlevel10k_once "$work/$bash/sh"
+    step "$bash installs ports" installs_ports "$work/$bash/sh"
+    step "$bash needs the ports system" needs_the_ports_system "$work/$bash/sh"
 done
 
 new_home
@@ -124,6 +197,10 @@ sh $repo/copy-config.sh > /dev/null
 for shell in bash-2.05b bash-3.2 zsh-4.2.3 zsh-4.3.4 zsh-4.3.11 zsh-5.0.2 zsh-5.0.8 zsh-5.2
 do
     step "$shell opens without a message" opens_without_a_message $shell
+done
+for shell in zsh-4.2.3 zsh-4.3.4 zsh-4.3.11 zsh-5.0.2 zsh-5.0.8
+do
+    step "$shell skips powerlevel10k" skips_powerlevel10k $shell
 done
 for vim in vim-6.2 vim-7.0
 do

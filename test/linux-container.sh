@@ -193,7 +193,7 @@ step "killed comtrya reported" 'mkdir -p "$HOME/fake" && printf "#!/bin/sh\nkill
 step "cli tools carried over" "installed $tools && for t in $tools; do"' sed -n "/^selected:/,/^[a-z]/p" "$HOME/.config/sh/selection.yaml" | grep -qx -- "- $t" || exit 1; done'
 step "l uses eza" '{ installed eza || { ! apt-cache show eza > /dev/null 2>&1 && test -x "$HOME/.local/bin/eza"; }; } && bash -lic "alias l" 2>/dev/null | grep -q "eza -lagF" && zsh -lic "l /" | grep -q "usr/"'
 step "split recipes selected" 'f="$HOME/.config/sh/selection.yaml" && grep -q "^known:" "$f" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- bash" && sed -n "/^selected:/,/^[a-z]/p" "$f" | grep -qx -- "- aliases"'
-on debian "copy-config.sh does the same" 'mkdir "$HOME/copy" && HOME="$HOME/copy" sh "$HOME/.local/share/sh/copy-config.sh" && cd "$HOME/copy" && find . -type f -exec cmp {} "$HOME/{}" \; > "$HOME/out" 2>&1 && ! grep . "$HOME/out"'
+on debian "copy-config.sh does the same" 'mkdir "$HOME/copy" && HOME="$HOME/copy" sh "$HOME/.local/share/sh/copy-config.sh" && cd "$HOME/copy" && find . -type f ! -name 10-ports.sh -exec cmp {} "$HOME/{}" \; > "$HOME/out" 2>&1 && ! grep . "$HOME/out"'
 step "login shell is zsh" 'test "$(getent passwd user | cut -d: -f7)" = /usr/bin/zsh'
 step "zsh starts quietly" 'test -z "$(TERM=xterm-256color script -qec "zsh -lic exit" /dev/null | tr -d "\r")"'
 step "runtimes" 'zsh -lc "node --version && pnpm --version"'
