@@ -24,9 +24,13 @@ A recipe that takes over files from another, like `bash` and `aliases` from the 
 
 | macOS | Mac | What works |
 | --- | --- | --- |
-| 11 to 27 | Apple Silicon, or Intel up to 26 | `sh-setup` with every recipe. Homebrew supports only macOS 15 and later on Apple Silicon. Elsewhere it still runs, but often builds packages from source, and it plans to drop Intel and macOS 11 in September 2027 or later. |
+| 11 to 27 | Apple Silicon | `sh-setup` with every recipe. Homebrew supports only macOS 15 and later. On older versions it still runs, but often builds packages from source, and it plans to drop macOS 11 in September 2027 or later. |
+| 14 to 26 | Intel | `sh-setup` with every recipe, with Homebrew from [Intelbrew](https://github.com/d4rkwyng/intelbrew). |
+| 11 to 13 | Intel | `sh-setup`, but Homebrew builds many packages from source, which can take hours. |
 | 10.12.1 to 10.15 | Intel | The setup command above only copies configuration files, because Homebrew needs macOS 11. |
 | 10.4 to 10.12.0 | Intel or PowerPC | The same files, sent from another Mac: the system `curl` cannot download from GitHub, whose certificates these versions do not trust. |
+
+Homebrew's installer refuses Intel Macs since September 2026, and Homebrew no longer builds packages for them. From macOS 14, the `brew` recipe therefore installs Intelbrew, a fork of Homebrew that builds the most used packages for Intel. One person maintains it, and its packages are that person's builds. The download is about 1.5 GB, and 620 MB more with casks. The settings that select the fork are in `/usr/local/etc/homebrew/brew.env`. An Intel Mac that already has Homebrew keeps it as it is.
 
 On macOS 10, `copy-config.sh` replaces comtrya and `sh-setup`. It copies the files of the `sh`, `bash`, `zsh`, `aliases` and `vim` recipes and installs nothing. `git` is left out because it is not part of these systems, `ssh` because its config needs OpenSSH 7.3, and powerlevel10k because it needs zsh 5.1. A file that was there before is kept in `~/.local/state/sh/backup`, the first time only.
 

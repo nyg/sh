@@ -3,10 +3,52 @@ where: os.name == "macos"
 actions:
   - action: command.run
     command: /bin/bash
-    args: [-c, 'command -v brew >/dev/null || [ -x /opt/homebrew/bin/brew ] || [ -x /usr/local/bin/brew ] || NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"']
+    args: [-c, '[ "$(uname -m)" = x86_64 ] || command -v brew >/dev/null || [ -x /opt/homebrew/bin/brew ] || [ -x /usr/local/bin/brew ] || NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"']
+  - action: command.run
+    command: /bin/bash
+    args:
+      - -c
+      - |
+        set -eu
+        [ "$(uname -m)" = x86_64 ] || exit 0
+        fork=https://github.com/d4rkwyng
+        repository=/usr/local/Homebrew
+        core=$repository/Library/Taps/homebrew/homebrew-core
+        settings=/usr/local/etc/homebrew/brew.env
+        major=$(sw_vers -productVersion | cut -d. -f1)
+        if command -v brew >/dev/null || [ -x /usr/local/bin/brew ]
+        then
+            # The settings are written last: a fork without them is an install that was interrupted.
+            [ ! -e "$settings" ] && [ "$(git -C "$repository" config remote.origin.url)" = "$fork/brew" ] || exit 0
+        fi
+        if [ "$major" -ge 14 ]
+        then
+            export HOMEBREW_NO_INSTALL_FROM_API=1
+            export HOMEBREW_BREW_GIT_REMOTE="$fork/brew"
+            export HOMEBREW_CORE_GIT_REMOTE="$fork/intelbrew-core"
+            [ ! -d "$core" ] || git -C "$core" rev-parse -q --verify HEAD >/dev/null || rm -rf "$core"
+        fi
+        # The last version that accepts Intel Macs. It also installs the Command Line Tools.
+        installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/7a133dcc74051ee4efc79467ed215dfedf45aea2/install.sh)
+        NONINTERACTIVE=1 /bin/bash -c "$installer"
+        [ "$major" -ge 14 ] || exit 0
+        # A detached git maintenance holds the lock of brew update, and the next update fails.
+        for directory in "$repository" "$core"
+        do
+            git -C "$directory" config maintenance.autoDetach false
+            git -C "$directory" config gc.autoDetach false
+        done
+        # Intelbrew's Python needs expat, which Homebrew leaves to macOS from version 15.
+        [ "$major" -lt 15 ] || HOMEBREW_NO_AUTO_UPDATE=1 /usr/local/bin/brew install expat
+        mkdir -p "$(dirname "$settings")"
+        env | grep -E '^HOMEBREW_(NO_INSTALL_FROM_API|(BREW|CORE)_GIT_REMOTE)=' > "$settings"
   - action: package.install
     list: {{ variables.brew_formulae | default(value="") | split(pat=" ") | json_encode() | safe }}
     where: 'variables.brew_formulae != ""'
+  - action: command.run
+    command: /bin/bash
+    args: [-c, '! grep -qs NO_INSTALL_FROM_API /usr/local/etc/homebrew/brew.env || /usr/local/bin/brew tap homebrew/cask']
+    where: 'variables.brew_casks != ""'
   - action: package.install
     list: {{ variables.brew_casks | default(value="") | split(pat=" ") | json_encode() | safe }}
     extra_args: [--cask]
