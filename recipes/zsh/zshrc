@@ -185,4 +185,8 @@ if [ -d "$P10K_DIR" ]
 then
     . "$P10K_DIR/powerlevel10k.zsh-theme"
     . "$ZDOTDIR/p10k/prompt-lean.zsh"
+else
+    macos=$(sw_vers -productVersion 2>/dev/null)
+    PROMPT="%m${macos:+ $macos} %~ %# "
+    unset macos
 fi
