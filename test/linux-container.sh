@@ -93,7 +93,7 @@ on()
     [ "$1" != "$distribution" ] || step "$2" "$3"
 }
 
-echo "Building sh-setup for $platform…"
+echo "Building sh-setup for ${platform}…"
 mkdir -p "$repo_dir/setup/target/linux-$arch"
 docker run --rm --platform "$platform" \
     -v "$repo_dir/setup:/src:ro" \
