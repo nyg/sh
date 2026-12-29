@@ -32,6 +32,7 @@
   # The list of segments shown on the left. Fill it with the most important segments.
   typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
     # =========================[ Line #1 ]=========================
+    os_icon                 # logo of the os, with the version on macOS
     context                 # hostname
     dir                     # current directory
     vcs                     # git status
@@ -193,6 +194,10 @@
   typeset -g POWERLEVEL9K_OS_ICON_FOREGROUND=
   # Custom icon.
   # typeset -g POWERLEVEL9K_OS_ICON_CONTENT_EXPANSION='⭐'
+  # Add the version on macOS, all versions have the same logo.
+  if [[ $OSTYPE == darwin* ]] && (( $+commands[sw_vers] )); then
+    typeset -g POWERLEVEL9K_OS_ICON_CONTENT_EXPANSION='${P9K_CONTENT} '"$(sw_vers -productVersion)"
+  fi
 
   ################################[ prompt_char: prompt symbol ]################################
   # Green prompt symbol if the last command succeeded.

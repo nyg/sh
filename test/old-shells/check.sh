@@ -75,6 +75,14 @@ opens_without_a_message()
     in_terminal "/opt/$1/bin/${1%%-*} -l -i -c '. $work/probe'" | sed 's/^alias //' | diff "$work/expected" -
 }
 
+shows_the_macos_version()
+{
+    echo 'print -P "$PROMPT"' > "$work/prompt"
+    in_terminal "/opt/$1/bin/zsh -l -i -c '. $work/prompt'" > "$work/screen"
+    cat "$work/screen"
+    grep -x '[^ ][^ ]* 10\.5\.8 / % ' "$work/screen"
+}
+
 reads_the_vim_config()
 {
     echo "/opt/$1/bin/vim -c 'redir! > $work/settings' -c 'silent echo &shiftwidth &backupdir' -c 'redir END' -c 'qa!'" > "$work/edit"
@@ -90,7 +98,8 @@ do
 done
 printf '#!/bin/sh\necho Darwin\n' > "$work/bin/uname"
 printf '#!/bin/sh\nexit 2\n' > "$work/bin/diff"
-chmod +x "$work/bin/uname" "$work/bin/diff"
+printf '#!/bin/sh\necho 10.5.8\n' > "$work/bin/sw_vers"
+chmod +x "$work/bin/uname" "$work/bin/diff" "$work/bin/sw_vers"
 
 cat > "$work/probe" <<'EOF'
 echo $EDITOR
@@ -119,6 +128,10 @@ done
 for vim in vim-6.2 vim-7.0
 do
     step "$vim reads the config" reads_the_vim_config $vim
+done
+for zsh in zsh-4.2.3 zsh-4.3.4 zsh-4.3.11 zsh-5.0.2 zsh-5.0.8 zsh-5.2
+do
+    step "$zsh shows the macOS version" shows_the_macos_version $zsh
 done
 
 echo
