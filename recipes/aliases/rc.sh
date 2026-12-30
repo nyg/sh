@@ -13,9 +13,11 @@ if is_os Linux
 then
     alias l='LC_COLLATE=C ls -AFl --color=auto --group-directories-first --si'
     alias open='xdg-open'
+    alias d64='base64 -d <<< '
 
 elif is_os Darwin
 then
+    alias d64='base64 -D <<< '
     is_installed gls && alias ll='LC_COLLATE=C gls -AFl --color=auto --group-directories-first --si'
     is_installed bat && alias cat='bat'
     [ -d /Applications/Typora.app ] && alias typora='open -a Typora'
@@ -79,7 +81,6 @@ is_installed md5sum && alias md5='md5sum'
 
 # Base64
 alias b64='base64 <<< '
-alias d64='base64 -D <<< '
 
 # sshpass
 SSHPASS_FILE="$HOME/.config/sshpass/password.gpg"
